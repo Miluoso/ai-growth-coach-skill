@@ -1,0 +1,37 @@
+# ===== 系统与编辑器 =====
+.DS_Store
+Thumbs.db
+desktop.ini
+*.swp
+*.swo
+*~
+
+# ===== 用户状态文件（个人资产，不应进仓库）=====
+# 用 skill 时会生成，属于你自己的成长记录
+growth-progress.md
+memory.md
+memory/
+decisions/
+writing/
+weekly/
+notes/
+
+# ===== 本地环境 =====
+.env
+.env.*
+.venv/
+venv/
+node_modules/
+__pycache__/
+*.pyc
+
+# ===== 打包产物 =====
+*.zip
+*.skill
+dist/
+build/
+
+# ===== AI 工具临时目录 =====
+.claude/settings.local.json
+.cursor/
+.aider*

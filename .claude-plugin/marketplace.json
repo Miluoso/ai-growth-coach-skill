@@ -1,0 +1,26 @@
+{
+  "name": "ai-growth-coach-marketplace",
+  "owner": {
+    "name": "ai-growth-coach"
+  },
+  "plugins": [
+    {
+      "name": "ai-growth-coach",
+      "source": "./",
+      "description": "用 AI 实现一年成长的三引擎方法论：调研记忆、决策训练、表达专修，由一周闭环驱动。只布置一周作业，强制闭卷自测、自我改写与来源核对。",
+      "version": "1.0.0",
+      "license": "MIT",
+      "keywords": [
+        "learning",
+        "coach",
+        "growth",
+        "metacognition",
+        "decision-making",
+        "writing",
+        "research",
+        "spaced-repetition",
+        "self-regulated-learning"
+      ]
+    }
+  ]
+}

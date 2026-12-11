@@ -1,0 +1,590 @@
+#!/usr/bin/env python3
+"""lit_search.py — 文献检索与核验小工具（零依赖，只用标准库）
+
+为什么需要这个脚本：让 LLM"凭记忆找论文"会生成看起来专业的假引用。
+这个脚本把"找"这件事交给真实索引库，你只负责判断和复述。
+
+三个子命令：
+
+  1) 检索（默认）
+       python lit_search.py "spacing effect" --since 2000 --limit 10
+       python lit_search.py "间隔效应" --lang zh --limit 10
+       python lit_search.py "metacognition" --source pubmed --limit 5
+
+  2) 核验一条引用是否存在（防幻觉的最后一关）
+       python lit_search.py --verify 10.1037/0003-066X.43.8.627
+
+  3) 列某本期刊的目录（中文期刊走 ISSN，因为标题常被英文化）
+       python lit_search.py --journal-issn 0439-755X --limit 10
+
+数据源与实测特性（2026-12 实测）：
+  openalex  覆盖最广、支持引号短语、免费无 key（有共享日额度）；**主发现源**
+  crossref  元数据权威、DOI 核验首选；**话题检索很差**（忽略引号、按被引排序），只用来核验与按 ISSN 列目录
+  europepmc 生物医学 + 部分预印本，开放全文标注好
+  pubmed    生物医学权威，但排序参数需用 pub_sort=pub_date
+  arxiv     物理/CS/数学预印本；本机网络经常 429 或超时，失败时要降级
+
+用法原则（写死在提示里，别绕过）：
+  - 话题检索用引号包裹短语，否则会被拆词，返回看似权威的垃圾
+  - 加 type:article 过滤，否则会混进数据集、会议海报、未来日期的条目
+  - 任何一条进入记忆库前，先 --verify 一次 DOI
+"""
+
+import argparse
+import json
+import ssl
+import sys
+import time
+import urllib.parse
+import urllib.request
+
+UA = "lit-search/1.0 (agent skill; contact: user)"
+TIMEOUT = 20
+STRICT_TLS = False  # 企业代理常拦截个别域名证书；默认允许降级并打印警告
+
+
+def _get(url):
+    req = urllib.request.Request(url, headers={"User-Agent": UA, "Accept": "application/json"})
+    try:
+        with urllib.request.urlopen(req, timeout=TIMEOUT) as r:
+            return json.loads(r.read().decode("utf-8", "replace"))
+    except urllib.error.URLError as e:
+        # 只对证书链问题降级一次，其它网络错误原样抛出
+        if STRICT_TLS or "CERTIFICATE_VERIFY_FAILED" not in str(e):
+            raise
+        print(f"⚠ TLS 校验失败（常见于公司代理/杀软），本次对 {urllib.parse.urlparse(url).netloc} 跳过校验", file=sys.stderr)
+        ctx = ssl._create_unverified_context()  # noqa: S323 - 已在上面打印警告
+        with urllib.request.urlopen(req, timeout=TIMEOUT, context=ctx) as r:
+            return json.loads(r.read().decode("utf-8", "replace"))
+
+
+def _try(url, retries=0):
+    last = None
+    for i in range(retries + 1):
+        try:
+            return _get(url), None
+        except Exception as e:  # noqa: BLE001 - 网络错误必须降级而不是崩
+            last = f"{type(e).__name__}: {e}"
+            if i < retries:
+                time.sleep(2)
+    return None, last
+
+
+def _q(s):
+    """URL 编码，保留引号语义（OpenAlex 用 %22 表示短语）"""
+    return urllib.parse.quote(s, safe='""')
+
+
+# ---------------- 各数据源 ----------------
+
+def search_openalex(query, limit, since, until, lang, oa_only):
+    q = query if query.startswith('"') else f'"{query}"'
+    filters = [f"title_and_abstract.search:{q}", "type:article"]
+    if since:
+        filters.append(f"from_publication_date:{since}-01-01")
+    if until:
+        filters.append(f"to_publication_date:{until}-12-31")
+    if lang:
+        filters.append(f"language:{lang}")
+    if oa_only:
+        filters.append("is_oa:true")
+    url = ("https://api.openalex.org/works?"
+           + urllib.parse.urlencode({
+               "filter": ",".join(filters),
+               "sort": "cited_by_count:desc",
+               "per-page": limit,
+               "select": "title,publication_year,doi,cited_by_count,language,primary_location",
+           }, safe=':,"'))
+    data, err = _try(url)
+    if err:
+        return [], err
+    out = []
+    for w in data.get("results", []):
+        loc = w.get("primary_location") or {}
+        src = (loc.get("source") or {}).get("display_name")
+        out.append({
+            "title": w.get("title"),
+            "year": w.get("publication_year"),
+            "venue": src,
+            "doi": (w.get("doi") or "").replace("https://doi.org/", "") or None,
+            "cites": w.get("cited_by_count"),
+            "lang": w.get("language"),
+            "oa": loc.get("is_oa"),
+            "has_abstract": bool(w.get("abstract_inverted_index")),
+            "source": "openalex",
+        })
+    return out, None
+
+
+def search_crossref(query, limit, since, until):
+    """Crossref 只做补充：它的相关性排序很差，别拿它当发现工具"""
+    params = {"query.bibliographic": query, "rows": limit,
+              "select": "title,container-title,issued,DOI,is-referenced-by-count,author"}
+    if since or until:
+        f = []
+        if since:
+            f.append(f"from-pub-date:{since}-01-01")
+        if until:
+            f.append(f"until-pub-date:{until}-12-31")
+        params["filter"] = ",".join(f)
+    url = "https://api.crossref.org/works?" + urllib.parse.urlencode(params)
+    data, err = _try(url)
+    if err:
+        return [], err
+    out = []
+    for it in data.get("message", {}).get("items", []):
+        auth = it.get("author") or []
+        first = ""
+        if auth:
+            first = (auth[0].get("family") or auth[0].get("name") or "")
+        out.append({
+            "title": (it.get("title") or [""])[0],
+            "year": ((it.get("issued", {}).get("date-parts") or [[None]])[0] or [None])[0],
+            "venue": (it.get("container-title") or [""])[0],
+            "doi": it.get("DOI"),
+            "cites": it.get("is-referenced-by-count"),
+            "first_author": first,
+            "source": "crossref",
+        })
+    return out, None
+
+
+def search_europepmc(query, limit, since, until):
+    # 必须加引号：Europe PMC 的自由文本是 AND 拆词，不加引号会返回一堆高被引但无关的论文
+    q = query if query.startswith('"') else f'"{query}"'
+    if since:
+        q += f" AND (FIRST_PDATE:[{since}-01-01 TO 2100-01-01])"
+    url = ("https://www.ebi.ac.uk/europepmc/webservices/rest/search?"
+           + urllib.parse.urlencode({"query": q, "format": "json", "pageSize": limit,
+                                     "resultType": "lite"}))
+    data, err = _try(url, retries=2)
+    if err:
+        return [], err
+    out = []
+    for it in data.get("resultList", {}).get("result", []):
+        out.append({
+            "title": it.get("title"),
+            "year": it.get("pubYear"),
+            "venue": it.get("journalTitle"),
+            "doi": it.get("doi"),
+            "cites": it.get("citedByCount"),
+            "pmid": it.get("pmid"),
+            "oa": it.get("isOpenAccess") == "Y",
+            "source": "europepmc",
+        })
+    return out, None
+
+
+def search_pubmed(query, limit, since):
+    term = query + (f" AND {since}/01/01:3000[dp]" if since else "")
+    url = ("https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esearch.fcgi?"
+           + urllib.parse.urlencode({"db": "pubmed", "term": term, "retmax": limit,
+                                     "retmode": "json", "sort": "pub_date"}))
+    data, err = _try(url)
+    if err:
+        return [], err
+    ids = data.get("esearchresult", {}).get("idlist", [])
+    if not ids:
+        return [], None
+    surl = ("https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esummary.fcgi?"
+            + urllib.parse.urlencode({"db": "pubmed", "id": ",".join(ids), "retmode": "json"}))
+    sdata, serr = _try(surl)
+    if serr:
+        return [{"pmid": i, "source": "pubmed"} for i in ids], None
+    out = []
+    for i in ids:
+        rec = sdata.get("result", {}).get(i, {})
+        doi = next((x.get("value") for x in rec.get("articleids", []) if x.get("idtype") == "doi"), None)
+        out.append({
+            "title": rec.get("title"),
+            "year": (rec.get("pubdate") or "")[:4] or None,
+            "venue": rec.get("fulljournalname"),
+            "doi": doi,
+            "pmid": i,
+            "source": "pubmed",
+        })
+    return out, None
+
+
+def search_arxiv(query, limit, sort_date=False):
+    params = {"search_query": query if any(c in query for c in ":") else f'all:"{query}"',
+              "max_results": limit}
+    if sort_date:
+        params.update({"sortBy": "submittedDate", "sortOrder": "descending"})
+    url = "https://export.arxiv.org/api/query?" + urllib.parse.urlencode(params)
+    try:
+        req = urllib.request.Request(url, headers={"User-Agent": UA})
+        with urllib.request.urlopen(req, timeout=TIMEOUT) as r:
+            xml = r.read().decode("utf-8", "replace")
+    except Exception as e:  # noqa: BLE001
+        return [], f"{type(e).__name__}: {e}（arXiv 常限流，改用 openalex 或 web_search site:arxiv.org）"
+    import re
+    out = []
+    for entry in re.findall(r"<entry>(.*?)</entry>", xml, re.S)[:limit]:
+        t = re.search(r"<title>(.*?)</title>", entry, re.S)
+        d = re.search(r"<published>(.*?)</published>", entry)
+        idm = re.search(r"<id>(.*?)</id>", entry)
+        out.append({
+            "title": " ".join(t.group(1).split()) if t else None,
+            "year": d.group(1)[:4] if d else None,
+            "venue": "arXiv",
+            "doi": None,
+            "url": idm.group(1) if idm else None,
+            "source": "arxiv",
+        })
+    return out, None
+
+
+def search_preprint_server(server, start, end, limit, category=None):
+    """bioRxiv / medRxiv：按日期区间取最新预印本（这两个库是"最新"最靠谱的来源之一）"""
+    url = f"https://api.{server}.org/details/{server}/{start}/{end}/0"
+    data, err = _try(url)
+    if err:
+        return [], err
+    msg = (data.get("messages") or [{}])[0]
+    items = data.get("collection", [])
+    if category:
+        items = [x for x in items if category.lower() in (x.get("category") or "").lower()]
+    out = []
+    for it in items[:limit]:
+        out.append({
+            "title": it.get("title"),
+            "year": (it.get("date") or "")[:4] or None,
+            "venue": f"{server}（{it.get('category')}）",
+            "doi": it.get("doi"),
+            "date": it.get("date"),
+            "cites": None,
+            "source": server,
+        })
+    if msg.get("count_new_papers"):
+        out.insert(0, {"title": f"— 该区间共 {msg.get('count_new_papers')} 篇新预印本，下列为前 {len(out)} 条 —",
+                       "year": None, "venue": "", "doi": None, "source": server})
+    return out, None
+
+
+def search_openalex_recent(days, limit, query=None):
+    """OpenAlex 查新：按出版日期窗口取最新，全学科通用"""
+    from datetime import date, timedelta
+    end = date.today()
+    start = end - timedelta(days=days)
+    filters = [f"from_publication_date:{start.isoformat()}",
+               f"to_publication_date:{end.isoformat()}",
+               "type:article"]
+    if query:
+        filters.insert(0, f'title_and_abstract.search:"{query}"')
+    url = ("https://api.openalex.org/works?"
+           + urllib.parse.urlencode({"filter": ",".join(filters),
+                                     "sort": "publication_date:desc",
+                                     "per-page": limit,
+                                     "select": "title,publication_date,doi,primary_location"},
+                                    safe=':,"'))
+    data, err = _try(url)
+    if err:
+        return [], err
+    out = []
+    for w in data.get("results", []):
+        loc = w.get("primary_location") or {}
+        out.append({
+            "title": w.get("title"),
+            "year": (w.get("publication_date") or "")[:4] or None,
+            "venue": (loc.get("source") or {}).get("display_name"),
+            "doi": (w.get("doi") or "").replace("https://doi.org/", "") or None,
+            "date": w.get("publication_date"),
+            "cites": None,
+            "source": "openalex-new",
+        })
+    return out, None
+
+
+SOURCES = {
+    "openalex": search_openalex,
+    "crossref": search_crossref,
+    "europepmc": search_europepmc,
+    "pubmed": search_pubmed,
+    "arxiv": search_arxiv,
+    "biorxiv": None,
+    "medrxiv": None,
+}
+
+
+# ---------------- 核验与期刊目录 ----------------
+
+def verify_doi(doi):
+    doi = doi.replace("https://doi.org/", "").strip()
+    url = f"https://api.crossref.org/works/{urllib.parse.quote(doi)}"
+    data, err = _try(url)
+    if err:
+        return None, f"{err}（Crossref 查不到 → 这个 DOI 很可能不存在，别引用）"
+    m = data.get("message", {})
+    auth = m.get("author") or []
+    names = ", ".join(
+        f"{a.get('family','')} {(a.get('given','') or '')[:1]}".strip() for a in auth[:6]
+    )
+    return {
+        "title": (m.get("title") or [""])[0],
+        "authors": names + (" et al." if len(auth) > 6 else ""),
+        "year": ((m.get("issued", {}).get("date-parts") or [[None]])[0] or [None])[0],
+        "venue": (m.get("container-title") or [""])[0],
+        "volume": m.get("volume"),
+        "issue": m.get("issue"),
+        "page": m.get("page"),
+        "doi": m.get("DOI"),
+        "type": m.get("type"),
+        "publisher": m.get("publisher"),
+    }, None
+
+
+def journal_by_issn(issn, limit):
+    url = ("https://api.crossref.org/works?"
+           + urllib.parse.urlencode({"filter": f"issn:{issn}", "rows": limit,
+                                     "select": "title,container-title,issued,DOI,author"}))
+    data, err = _try(url)
+    if err:
+        return [], err
+    out = []
+    for it in data.get("message", {}).get("items", []):
+        out.append({
+            "title": (it.get("title") or [""])[0],
+            "year": ((it.get("issued", {}).get("date-parts") or [[None]])[0] or [None])[0],
+            "venue": (it.get("container-title") or [""])[0],
+            "doi": it.get("DOI"),
+            "source": "crossref-issn",
+        })
+    return out, None
+
+
+# ---------------- 引文雪球（前向 + 后向） ----------------
+
+def _oa_row(w, source):
+    return {
+        "title": w.get("title") or "",
+        "year": w.get("publication_year"),
+        "venue": ((w.get("primary_location") or {}).get("source") or {}).get("display_name") or "",
+        "doi": (w.get("doi") or "").replace("https://doi.org/", ""),
+        "cites": w.get("cited_by_count"),
+        "source": source,
+    }
+
+
+def _resolve_seed(arg):
+    """DOI / OpenAlex ID / 标题 → OpenAlex work 对象"""
+    a = arg.strip()
+    if a.lower().startswith("https://doi.org/"):
+        a = a[16:]
+    if "/" in a and not a.startswith("W"):
+        url = "https://api.openalex.org/works/doi:" + urllib.parse.quote(a, safe="")
+    elif a.upper().startswith("W"):
+        url = "https://api.openalex.org/works/" + a.upper()
+    else:
+        url = ("https://api.openalex.org/works?" + urllib.parse.urlencode({
+            "search": a, "per_page": 1, "filter": "type:article"}))
+        data, err = _try(url)
+        if err:
+            return None, err
+        res = data.get("results") or []
+        if not res:
+            return None, f"标题没匹配到：{a}"
+        return res[0], None
+    data, err = _try(url)
+    if err:
+        return None, f"{err}（DOI 不在 OpenAlex？先 --verify 确认它存在）"
+    return data, None
+
+
+def snowball(seed_arg, limit, direction="both", depth=1):
+    """前向：谁引用了它；后向：它引用了谁。这是关键词检索覆盖不到的那部分。"""
+    seed, err = _resolve_seed(seed_arg)
+    if err:
+        return [], err
+    rows, notes = [], []
+    seed_id = (seed.get("id") or "").rsplit("/", 1)[-1]
+    notes.append(f"种子：{seed.get('title','')}（{seed.get('publication_year')}，被引 {seed.get('cited_by_count')}）")
+
+    def collect_fwd(wid, n):
+        url = ("https://api.openalex.org/works?" + urllib.parse.urlencode({
+            "filter": f"cites:{wid}", "per_page": n,
+            "sort": "cited_by_count:desc"}))
+        data, e = _try(url)
+        if e:
+            notes.append(f"前向失败：{e}")
+            return []
+        return [_oa_row(w, "cited-by") for w in data.get("results", [])]
+
+    def collect_back(w, n):
+        ids = [i.rsplit("/", 1)[-1] for i in (w.get("referenced_works") or [])][:max(n, 1)]
+        if not ids:
+            notes.append("这条记录没有参考文献字段（OpenAlex 未解析）")
+            return []
+        url = ("https://api.openalex.org/works?" + urllib.parse.urlencode({
+            "filter": "openalex_id:" + "|".join(ids), "per_page": len(ids)}))
+        data, e = _try(url)
+        if e:
+            notes.append(f"后向失败：{e}")
+            return []
+        return [_oa_row(x, "references") for x in data.get("results", [])]
+
+    if direction in ("both", "fwd"):
+        rows.extend(collect_fwd(seed_id, limit))
+    if direction in ("both", "back"):
+        rows.extend(collect_back(seed, limit))
+
+    if depth >= 2:
+        hop = [r for r in rows if r.get("source") == "cited-by"][:3]
+        for r in hop:
+            _, e = _resolve_seed(r["doi"] or "")
+            if e:
+                continue
+            s2 = _resolve_seed(r["doi"])
+            if s2[0]:
+                sid = (s2[0].get("id") or "").rsplit("/", 1)[-1]
+                for x in collect_fwd(sid, max(limit // 2, 3)):
+                    x["source"] = "cited-by-2hop"
+                    rows.append(x)
+
+    return rows, "；".join(notes)
+
+
+
+# ---------------- 输出 ----------------
+
+def evidence_hint(year, cites, venue):
+    """给一个粗糙的证据强度提示——只是为了提醒你别把综述当 RCT"""
+    v = (venue or "").lower()
+    if any(k in v for k in ("meta-analysis", "review", "psychological bulletin",
+                            "psychological science in the public interest")):
+        return "可能综述/元分析→先看它引了什么"
+    if cites and cites > 500:
+        return "高被引→经典，但注意是否已过时"
+    if year and int(year) >= 2024:
+        return "新→查是否预印本、是否已被复制"
+    return "需自行判断设计"
+
+
+def print_table(rows, query=None):
+    if not rows:
+        print("（无结果。常见原因：短语没加引号、领域词不对、或该源覆盖不到这个领域）")
+        return
+    print(f"\n查询：{query or '-'}　共 {len(rows)} 条\n")
+    print("| # | 标题 | 年 | 期刊/来源 | DOI | 被引 | 来源 | 提示 |")
+    print("|---|---|---|---|---|---|---|---|")
+    for i, r in enumerate(rows, 1):
+        title = (r.get("title") or "").replace("|", "/")[:90]
+        print("| {i} | {t} | {y} | {v} | {d} | {c} | {s} | {h} |".format(
+            i=i, t=title, y=r.get("year") or "-",
+            v=(r.get("venue") or "-")[:34],
+            d=r.get("doi") or "-",
+            c=r.get("cites") if r.get("cites") is not None else "-",
+            s=r.get("source"),
+            h=evidence_hint(r.get("year"), r.get("cites"), r.get("venue")),
+        ))
+    print("\n⚠ 下一步（不许跳）：挑 1–2 条 **--verify 它的 DOI**，再去读摘要。")
+    print("  被引高 ≠ 结论对；新 ≠ 可靠。表里所有信息都可能错，只有你核过的那条算数。")
+
+
+def main():
+    p = argparse.ArgumentParser(description="文献检索与核验（零依赖）")
+    p.add_argument("query", nargs="?", help="检索词。短语请整体加引号：'\"spacing effect\"'")
+    p.add_argument("--source", default="openalex",
+                   choices=list(SOURCES.keys()) + ["all"], help="数据源，默认 openalex")
+    p.add_argument("--limit", type=int, default=10)
+    p.add_argument("--since", help="起始年，如 2000")
+    p.add_argument("--until", help="截止年")
+    p.add_argument("--lang", help="语言过滤，如 zh / en")
+    p.add_argument("--oa-only", action="store_true", help="只要开放获取")
+    p.add_argument("--verify", metavar="DOI", help="核验一个 DOI 是否真实存在")
+    p.add_argument("--journal-issn", metavar="ISSN", help="按 ISSN 列期刊目录（中文期刊用这个）")
+    p.add_argument("--recent", type=int, metavar="DAYS", help="只看最近 N 天的新论文（配合 --baseline 使用）")
+    p.add_argument("--baseline", default=None,
+                   help="查新时用：openalex(全学科) / arxiv(CS物理数学) / biorxiv / medrxiv")
+    p.add_argument("--snowball", metavar="SEED",
+                   help="引文雪球：种子可以是 DOI / OpenAlex ID(W...) / 标题。配合 --direction --depth")
+    p.add_argument("--direction", default="both", choices=["both", "fwd", "back"],
+                   help="fwd=谁引用了它  back=它引用了谁  默认 both")
+    p.add_argument("--depth", type=int, default=1, choices=[1, 2],
+                   help="2 = 再往下跳一层（前向结果的前 3 条各展开一次）")
+    a = p.parse_args()
+
+    if a.verify:
+        info, err = verify_doi(a.verify)
+        if err:
+            print(f"❌ {err}")
+            sys.exit(1)
+        print("✅ DOI 存在。核对下列信息是否与你要引用的说法一致：\n")
+        for k, v in info.items():
+            print(f"  {k:10} {v}")
+        print("\n注意：'DOI 存在'只证明这篇论文存在，**不证明它支持你要引的那句话**。摘要要自己读。")
+        return
+
+    if a.snowball:
+        rows, note = snowball(a.snowball, a.limit, a.direction, a.depth)
+        if note and note.startswith(("标题", "HTTP", "网络", "连接", "URL")):
+            print(f"⚠ {note}")
+        elif note:
+            print(f"ℹ {note}")
+        print_table(rows, f"引文雪球 · {a.direction} · depth {a.depth}")
+        print("  前向（cited-by）= 谁引用了它，用来找后续验证与反驳；后向（references）= 它引用了谁，用来找源头。")
+        print("  引文网络覆盖不到完全不引用它的平行研究——那部分仍要靠关键词检索。")
+        return
+
+    if a.recent:
+        from datetime import date, timedelta
+        end = date.today()
+        start = end - timedelta(days=a.recent)
+        base = a.baseline or "openalex"
+        if base in ("biorxiv", "medrxiv"):
+            rows, err = search_preprint_server(base, start.isoformat(), end.isoformat(),
+                                               a.limit, category=a.query)
+            q = f"{base} 近 {a.recent} 天" + (f" / 分类 {a.query}" if a.query else "")
+        elif base == "arxiv":
+            rows, err = search_arxiv(a.query or "cat:cs.CL", a.limit, sort_date=True)
+            q = f"arXiv 最新（{a.query or 'cs.CL'}）"
+        else:
+            rows, err = search_openalex_recent(a.recent, a.limit, a.query)
+            q = f"OpenAlex 近 {a.recent} 天新增" + (f" / {a.query}" if a.query else "")
+        if err:
+            print(f"⚠ {err}")
+        print_table(rows, q)
+        return
+
+    if a.journal_issn:
+        rows, err = journal_by_issn(a.journal_issn, a.limit)
+        if err:
+            print(f"⚠ {err}")
+        print_table(rows, f"ISSN {a.journal_issn}")
+        return
+
+    if not a.query:
+        p.print_help()
+        sys.exit(2)
+
+    q = a.query
+    # Europe PMC 的短语约束弱（会拆词、默认时间倒序），不参与 all 的自动合并；要用就显式 --source europepmc
+    targets = ([x for x in SOURCES if x != "europepmc"]
+               if a.source == "all" else [a.source])
+    allrows, errors = [], []
+    for s in targets:
+        fn = SOURCES[s]
+        try:
+            if s in ("openalex",):
+                rows, err = fn(q, a.limit, a.since, a.until, a.lang, a.oa_only)
+            elif s in ("crossref",):
+                rows, err = fn(q, a.limit, a.since, a.until)
+            elif s == "europepmc":
+                rows, err = fn(q, a.limit, a.since, a.until)
+            elif s == "pubmed":
+                rows, err = fn(q, a.limit, a.since)
+            else:
+                rows, err = fn(q, a.limit)
+        except TypeError:
+            rows, err = [], f"{s}: 参数不匹配（内部错误）"
+        if err:
+            errors.append(f"{s}: {err}")
+        allrows.extend(rows)
+
+    for e in errors:
+        print(f"⚠ 数据源失败 → {e}")
+    print_table(allrows[: max(a.limit, len(allrows))], q)
+
+
+if __name__ == "__main__":
+    main()
