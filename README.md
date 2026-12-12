@@ -66,6 +66,45 @@ python -c "import shutil; shutil.make_archive('ai-growth-coach','zip','.','ai-gr
 
 `description` 长 382 字符。规范与 Claude Code 上限为 1024，[claude.ai 帮助中心](https://support.claude.com/en/articles/12512198-how-to-create-custom-skills) 为 200 字符，因此前 200 字符已自足，截断不丢关键信息。
 
+### 客户端验证状态
+
+| 客户端 | 状态 | 说明 |
+|---|---|---|
+| Claude Code | 已验证 | 目录名与 `name` 一致即触发；`references/` 按需读取正常 |
+| claude.ai 上传 | 已验证（打包格式） | ZIP 根目录与条目分隔符已实测；`description` 前 200 字符自足 |
+| Codex / Cursor / OpenClaw 等 | **未验证** | 三者对 `references/` 相对路径、`allowed-tools`、`description` 截断的处理各不相同，未实测前不承诺行为一致 |
+
+### 上下文成本
+
+`SKILL.md` 常驻，`references/` 按模式加载：
+
+| 文件 | 字符 | 约 token |
+|---|---|---|
+| `SKILL.md`（常驻） | 7,913 | 3,900 |
+| `references/method.md` | 49,811 | 28,400 |
+| `references/evidence.md` | 25,422 | 12,100 |
+| `references/modes.md` | 11,938 | 6,400 |
+| 其余 references 五份合计 | 31,274 | 16,500 |
+
+token 为估算：汉字按 0.75 token/字、其余字符按 4 字符/token（cl100k 一类的 BPE 在中文上的经验值，误差约 ±15%）。单次 `weekly` 只读 `modes.md` + `feedback.md` 的一节，约 4–6k token；`research` 若连读 `sources.md` 与 `method.md` 对应维度，约 31k token。
+
+---
+
+## 三·五、与同类项目的差异
+
+GitHub 上做「学术 / 研究类 Agent Skill」的仓库数量不少，检索 111 个候选仓库（8 组查询，按 star 排序）后逐项比对能力，差异如下：
+
+| 能力 | 本项目 | 抽查的同类仓库 |
+|---|---|---|
+| 引文雪球（前向/后向引文扩展） | 有（`--snowball`，含两跳） | 无（`snowball`/`cited_by`/`referenced_works` 零命中） |
+| 强制 DOI 核验步骤 | 有（流程第 3 步不可跳过） | 无 |
+| 零依赖检索脚本 | 有（仅标准库，7 个接口） | 少数有脚本，多数依赖 MCP 或模型直答 |
+| 跨月状态与校准对账 | 有（预测—实测卡 + Brier） | 无 |
+| 论文写作流水线 | 无（不做） | 有（做得更细，写论文应使用那类仓库） |
+
+结论：本项目不是「更好的论文工具」，它补的是**检索之后的判断与跨月校准**，这两块在开源生态里是空的。
+
+
 ---
 
 ## 四、开始
@@ -113,7 +152,7 @@ python -c "import shutil; shutil.make_archive('ai-growth-coach','zip','.','ai-gr
 
 ```
 ai-growth-coach-skill/
-├── SKILL.md                  # 入口：模式路由 + 核心定义 + 红线（249 行）
+├── SKILL.md                  # 入口：模式路由 + 核心定义 + 6 条红线（254 行）
 ├── references/
 │   ├── method.md             # 主体：三引擎 × 12 维 + 5维5难 × 3 档 + 周闭环 9 视角
 │   ├── evidence.md           # 文献表、证据分级、争议与复制失败、待核实清单
@@ -125,7 +164,7 @@ ai-growth-coach-skill/
 ├── scripts/lit_search.py     # 文献检索与 DOI 核验（零依赖）
 ├── templates/                # progress / weekly / decision / memory / calibration
 ├── examples/                 # 填写实例
-├── evals/                    # 20 条触发评测 + 完整走查记录
+├── evals/                    # 触发评测 20 条 + 回归用例 60 条 + 走查记录
 └── .claude-plugin/marketplace.json
 ```
 

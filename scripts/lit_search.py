@@ -32,6 +32,7 @@
 
 import argparse
 import json
+import re
 import ssl
 import sys
 import time
@@ -445,6 +446,38 @@ def snowball(seed_arg, limit, direction="both", depth=1):
 
 
 
+# ---------------- 批量核验（年度复核用） ----------------
+
+DOI_RE = re.compile(r"10\.\d{4,9}/[-._;()/:a-zA-Z0-9]+")
+
+
+def verify_file(path, delay=1.0):
+    """从一个文件里抽出所有 DOI 逐个核验：查撤稿前先确认它们还都存在。"""
+    try:
+        text = open(path, encoding="utf-8", errors="replace").read()
+    except OSError as e:
+        return None, f"读不到 {path}：{e}"
+    dois = []
+    for m in DOI_RE.finditer(text):
+        d = m.group(0).rstrip(".,;)").lower()
+        if d not in dois:
+            dois.append(d)
+    results = []
+    for i, d in enumerate(dois, 1):
+        info, err = verify_doi(d)
+        results.append({
+            "doi": d,
+            "title": (info or {}).get("title", "") if not err else "",
+            "year": (info or {}).get("year", "") if not err else "",
+            "venue": (info or {}).get("venue", "") if not err else "",
+            "cites": None,
+            "source": "OK" if not err else "MISSING",
+        })
+        if i < len(dois):
+            time.sleep(delay)  # Crossref 礼貌间隔
+    return results, f"{path}：抽出 {len(dois)} 个 DOI"
+
+
 # ---------------- 输出 ----------------
 
 def evidence_hint(year, cites, venue):
@@ -502,6 +535,8 @@ def main():
                    help="fwd=谁引用了它  back=它引用了谁  默认 both")
     p.add_argument("--depth", type=int, default=1, choices=[1, 2],
                    help="2 = 再往下跳一层（前向结果的前 3 条各展开一次）")
+    p.add_argument("--verify-file", metavar="PATH",
+                   help="从一个文件里抽出所有 DOI 逐个核验（年度复核 evidence.md 用）")
     a = p.parse_args()
 
     if a.verify:
@@ -524,6 +559,25 @@ def main():
         print_table(rows, f"引文雪球 · {a.direction} · depth {a.depth}")
         print("  前向（cited-by）= 谁引用了它，用来找后续验证与反驳；后向（references）= 它引用了谁，用来找源头。")
         print("  引文网络覆盖不到完全不引用它的平行研究——那部分仍要靠关键词检索。")
+        return
+
+    if a.verify_file:
+        rows, note = verify_file(a.verify_file)
+        if note:
+            print(f"ℹ {note}")
+        if not rows:
+            print("⚠ 这个文件里没有 DOI（检查格式：10.xxxx/yyyy）")
+            sys.exit(1)
+        ok = sum(1 for r in rows if r["source"] == "OK")
+        print_table(rows, "批量核验")
+        print(f"  存在 {ok} / 共 {len(rows)}")
+        miss = [r["doi"] for r in rows if r["source"] != "OK"]
+        if miss:
+            print("  ⚠ Crossref 查不到（可能撤稿、DOI 变更、或本就写错）：")
+            for d in miss:
+                print(f"    - {d}")
+        print("  下一步：把存在的 DOI 逐个丢进 Retraction Watch 数据库查撤稿。")
+        print("  数据源：http://api.labs.crossref.org/data/retractionwatch （每日更新的 CSV）")
         return
 
     if a.recent:
