@@ -72,15 +72,22 @@ def _try(url, retries=0):
 
 
 def _q(s):
-    """URL 编码，保留引号语义（OpenAlex 用 %22 表示短语）"""
-    return urllib.parse.quote(s, safe='""')
+    """把检索词变成带引号的短语（OpenAlex 用 "..." 表示短语）。
+
+    **只负责加引号，不负责百分号编码**——编码统一交给 urlencode(safe=":,")，
+    否则会二次编码（%22 → %2522），OpenAlex 会把 %2522 当成普通字符，检索退化成拆词。
+    """
+    s = s.strip()
+    if not (s.startswith('"') and s.endswith('"')):
+        s = f'"{s}"'
+    return s
 
 
 # ---------------- 各数据源 ----------------
 
-def search_openalex(query, limit, since, until, lang, oa_only):
-    q = query if query.startswith('"') else f'"{query}"'
-    filters = [f"title_and_abstract.search:{q}", "type:article"]
+def build_openalex_url(query, limit, since=None, until=None, lang=None, oa_only=False):
+    """纯函数：给定参数返回 OpenAlex 检索 URL。抽出来是为了能被单测覆盖。"""
+    filters = [f"title_and_abstract.search:{_q(query)}", "type:article"]
     if since:
         filters.append(f"from_publication_date:{since}-01-01")
     if until:
@@ -89,13 +96,17 @@ def search_openalex(query, limit, since, until, lang, oa_only):
         filters.append(f"language:{lang}")
     if oa_only:
         filters.append("is_oa:true")
-    url = ("https://api.openalex.org/works?"
-           + urllib.parse.urlencode({
-               "filter": ",".join(filters),
-               "sort": "cited_by_count:desc",
-               "per-page": limit,
-               "select": "title,publication_year,doi,cited_by_count,language,primary_location",
-           }, safe=':,"'))
+    return ("https://api.openalex.org/works?"
+            + urllib.parse.urlencode({
+                "filter": ",".join(filters),
+                "sort": "cited_by_count:desc",
+                "per-page": limit,
+                "select": "title,publication_year,doi,cited_by_count,language,primary_location",
+            }, safe=":,"))
+
+
+def search_openalex(query, limit, since, until, lang, oa_only):
+    url = build_openalex_url(query, limit, since, until, lang, oa_only)
     data, err = _try(url)
     if err:
         return [], err
@@ -272,13 +283,13 @@ def search_openalex_recent(days, limit, query=None):
                f"to_publication_date:{end.isoformat()}",
                "type:article"]
     if query:
-        filters.insert(0, f'title_and_abstract.search:"{query}"')
+        filters.insert(0, f"title_and_abstract.search:{_q(query)}")
     url = ("https://api.openalex.org/works?"
            + urllib.parse.urlencode({"filter": ",".join(filters),
                                      "sort": "publication_date:desc",
                                      "per-page": limit,
                                      "select": "title,publication_date,doi,primary_location"},
-                                    safe=':,"'))
+                                    safe=":,"))
     data, err = _try(url)
     if err:
         return [], err
@@ -612,9 +623,15 @@ def main():
         sys.exit(2)
 
     q = a.query
-    # Europe PMC 的短语约束弱（会拆词、默认时间倒序），不参与 all 的自动合并；要用就显式 --source europepmc
-    targets = ([x for x in SOURCES if x != "europepmc"]
+    # 不参与 --source all 自动合并的三类源：
+    #  europepmc —— 短语约束弱（会拆词、默认时间倒序）
+    #  biorxiv / medrxiv —— 只提供按日期区间取新，没有关键词检索；要用 --recent
+    SKIP_IN_ALL = {"europepmc", "biorxiv", "medrxiv"}
+    targets = ([x for x in SOURCES if x not in SKIP_IN_ALL]
                if a.source == "all" else [a.source])
+    if a.source in ("biorxiv", "medrxiv") and not a.recent:
+        print(f"⚠ {a.source} 只支持按日期取新：改用 --recent N --baseline {a.source}", file=sys.stderr)
+        sys.exit(2)
     allrows, errors = [], []
     for s in targets:
         fn = SOURCES[s]
@@ -638,6 +655,14 @@ def main():
     for e in errors:
         print(f"⚠ 数据源失败 → {e}")
     print_table(allrows[: max(a.limit, len(allrows))], q)
+
+    # 退出码必须能反映失败：CI 或 Agent 调用时不能"全失败还返回成功"
+    if not allrows and errors:
+        print("❌ 所有数据源都失败了。这不是'没结果'，是这回没查成——别把它当成'没有相关研究'。",
+              file=sys.stderr)
+        sys.exit(1)
+    if errors:
+        sys.exit(3)  # 部分源失败：有结果但不完整，调用方可以据此降级而不是当成完整结果
 
 
 if __name__ == "__main__":

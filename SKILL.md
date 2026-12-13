@@ -187,6 +187,8 @@ review（月度）：校准 + 找失衡 + 撤脚手架
 - 决策 → `decisions/YYYY-MM-DD-关键词.md`（模板 `templates/decision.md`）
 - 表达 → `writing/YYYY-MM-题目.md`（三稿共用一个文件，用分隔线隔开）
 
+写入后可用 `python scripts/check_progress.py growth-progress.md` 机械校验（周次是否连续、档位是否合法、偏差有没有带符号、断更天数与起止是否一致），不合规会非 0 退出。
+
 模板在 `templates/progress.md`，填好的例子在 `examples/growth-progress.example.md`——**用户第一次用时，先把示例给他看**，比解释十分钟有效。
 
 ---
@@ -219,7 +221,8 @@ review（月度）：校准 + 找失衡 + 撤脚手架
 | 用户说"我感觉我懂了但说不出" | `references/prompts.md` 模板 ⑤（反问/苏格拉底） |
 | 用户长期只用 AI、没有独立完成任务 | `references/pitfalls.md` 反模式 14 + `templates/progress.md` 第七节（无 AI 基线） |
 | 要判断"这周到底有没有长进" | `templates/calibration.md`（预测—实测卡；10 张卡之后看 Brier 分数与校准曲线） |
-| 改了本 skill 的任何内容，要确认没退化 | `evals/regression.md`（60 条行为断言，改一次跑一轮） |
+| 改了本 skill 的任何内容，要确认没退化 | `tests/`（39 条可运行断言，`python -m unittest discover -s tests`）+ `evals/regression.md`（60 条人工断言） |
+| 要机械核对用户的状态文件是否合规 | `scripts/check_progress.py <文件>`（schema/章节/周次连续/档位/偏差符号/断更天数） |
 | 要复核文献是否还成立 | `references/sources.md` 第九节（年度复核三步：批量 DOI 核验 → 撤稿比对 → 无 DOI 条目人工抽查） |
 
 ---

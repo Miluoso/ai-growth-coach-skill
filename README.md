@@ -64,14 +64,14 @@ claude.ai 上传用的 ZIP 需满足两条：根目录是 `ai-growth-coach/`、�
 python -c "import shutil; shutil.make_archive('ai-growth-coach','zip','.','ai-growth-coach')"
 ```
 
-`description` 长 382 字符。规范与 Claude Code 上限为 1024，[claude.ai 帮助中心](https://support.claude.com/en/articles/12512198-how-to-create-custom-skills) 为 200 字符，因此前 200 字符已自足，截断不丢关键信息。
+`description` 长 379 字符（按 YAML 解析后的值计）。规范与 Claude Code 上限为 1024，[claude.ai 帮助中心](https://support.claude.com/en/articles/12512198-how-to-create-custom-skills) 为 200 字符。前 200 字符包含完整的 18 个中文触发词与部分英文触发词（截到 `weekly`），**英文触发词尾部与典型问法会被截断**；只被截断的客户端里，中文触发不受影响。
 
 ### 客户端验证状态
 
 | 客户端 | 状态 | 说明 |
 |---|---|---|
-| Claude Code | 已验证 | 目录名与 `name` 一致即触发；`references/` 按需读取正常 |
-| claude.ai 上传 | 已验证（打包格式） | ZIP 根目录与条目分隔符已实测；`description` 前 200 字符自足 |
+| Claude Code | 安装路径已验证 | 目录名与 `name` 一致、`references/` 相对路径可达；**触发与遵从未验证** |
+| claude.ai 上传 | 打包格式已验证 | ZIP 根目录与条目分隔符已实测；**上传后的触发与遵从未验证** |
 | Codex / Cursor / OpenClaw 等 | **未验证** | 三者对 `references/` 相对路径、`allowed-tools`、`description` 截断的处理各不相同，未实测前不承诺行为一致 |
 
 ### 上下文成本
@@ -92,18 +92,37 @@ token 为估算：汉字按 0.75 token/字、其余字符按 4 字符/token（cl
 
 ## 三·五、与同类项目的差异
 
-GitHub 上做「学术 / 研究类 Agent Skill」的仓库数量不少，检索 111 个候选仓库（8 组查询，按 star 排序）后逐项比对能力，差异如下：
+GitHub 上做学术类 Agent Skill 的仓库很多，本项目**在文献检索这一层不占优势**。抽查记录（查询词、候选清单、逐项核对、局限）见 [`evals/competitor-scan.md`](evals/competitor-scan.md)。
 
 | 能力 | 本项目 | 抽查的同类仓库 |
 |---|---|---|
-| 引文雪球（前向/后向引文扩展） | 有（`--snowball`，含两跳） | 无（`snowball`/`cited_by`/`referenced_works` 零命中） |
-| 强制 DOI 核验步骤 | 有（流程第 3 步不可跳过） | 无 |
-| 零依赖检索脚本 | 有（仅标准库，7 个接口） | 少数有脚本，多数依赖 MCP 或模型直答 |
-| 跨月状态与校准对账 | 有（预测—实测卡 + Brier） | 无 |
-| 论文写作流水线 | 无（不做） | 有（做得更细，写论文应使用那类仓库） |
+| 多源文献检索 | 有（7 个接口） | **有，且部分更细**（字段级引用核验、接 Zotero） |
+| 引文扩展 | 有（`--snowball`，前向/后向/两跳） | **有**（citation chasing、`cited_by` 前向） |
+| DOI 核验 | 有，且写进流程强制步骤 | 有 |
+| 个人校准（预测—实测、Brier、ABAB 撤除设计） | 有 | 未见 |
+| 跨月状态账本（周次连续、DoD 四档、断更阶梯） | 有 | 未见 |
+| 三引擎闭环（调研→决策→表达，按失衡排作业） | 有 | 未见 |
+| 论文写作 / 系统综述流水线 | 无 | 有，且更细 |
 
-结论：本项目不是「更好的论文工具」，它补的是**检索之后的判断与跨月校准**，这两块在开源生态里是空的。
+结论：检索能力是必要配置，不是差异。差异只在**检索之后**——把结论变成可结算的预测、把跨月记录变成可校验的账本、把三个引擎按失衡排成每周作业。做论文请用同类仓库；做「一年内长出可验证能力」用这个。
 
+## 三·六、可运行的校验
+
+文档里的规则如果有代码对应，就不再需要"相信作者"。三条命令各自带退出码：
+
+```bash
+python -m unittest discover -s tests -v                                # 39 条
+python scripts/check_progress.py examples/growth-progress.example.md    # 账本规则
+python scripts/lit_search.py "retrieval practice" --limit 3             # 检索可用性
+```
+
+| 命令 | 覆盖什么 | 失败时 |
+|---|---|---|
+| `unittest` | URL 单次编码（`%22` 不出现 `%2522`）、检索全失败退出码 1 / 部分失败 3、账本周次连续、偏差符号、断更天数、文档字符数与链接一致性 | 非 0 退出 |
+| `check_progress.py` | schema 版本、11 个必备章节、两梯子取值域、周次连续、DoD 四档符号、偏差带符号、断更天数与起止一致、迁移记录 | 非 0 退出 |
+| `lit_search.py` | 数据源连通 | 全失败 1，部分失败 3 |
+
+`evals/regression.md` 的 60 条断言**只能人跑**（需要真实客户端）。它验的是文档规格是否规定了正确行为，**不是模型是否照做**——真实触发与遵从尚未验证。已闭合的缺口记在 [`evals/change-log.md`](evals/change-log.md)。
 
 ---
 
@@ -161,10 +180,18 @@ ai-growth-coach-skill/
 │   ├── sources.md            # 检索接口、查新、引文雪球、两条关键规则、中文文献
 │   ├── prompts.md            # 10 个可复制提示词模板
 │   └── pitfalls.md           # 15 条反模式 + 8 条硬约束 + 6 条红线
-├── scripts/lit_search.py     # 文献检索与 DOI 核验（零依赖）
+├── scripts/
+│   ├── lit_search.py         # 文献检索、DOI 核验、批量核验、引文雪球（零依赖）
+│   └── check_progress.py     # 账本规则校验器：schema/章节/周次/档位/偏差符号/断更天数
+├── tests/                    # 41 条 unittest：编码、退出码、账本规则、文档一致性
 ├── templates/                # progress / weekly / decision / memory / calibration
 ├── examples/                 # 填写实例
-├── evals/                    # 触发评测 20 条 + 回归用例 60 条 + 走查记录
+├── evals/
+│   ├── regression.md         # 60 条行为断言（6 模式 × 10）
+│   ├── trigger-evals.md      # 20 条触发评测（待真实客户端跑）
+│   ├── competitor-scan.md    # 同类仓库扫描的查询、候选与核对记录
+│   ├── change-log.md         # 已闭环的规格缺口（正向计数 31）
+│   └── archive/              # 原始运行记录（dry-run-01、run-01）
 └── .claude-plugin/marketplace.json
 ```
 
