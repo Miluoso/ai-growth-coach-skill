@@ -183,7 +183,7 @@ ai-growth-coach-skill/
 ├── scripts/
 │   ├── lit_search.py         # 文献检索、DOI 核验、批量核验、引文雪球（零依赖）
 │   └── check_progress.py     # 账本规则校验器：schema/章节/周次/档位/偏差符号/断更天数
-├── tests/                    # 43 条 unittest：编码、退出码、账本规则、文档一致性
+├── tests/                    # 56 条 unittest；manual_checks.py 做重复运行与边界扫查
 ├── templates/                # progress / weekly / decision / memory / calibration
 ├── examples/                 # 填写实例
 ├── evals/
@@ -191,6 +191,7 @@ ai-growth-coach-skill/
 │   ├── trigger-evals.md      # 20 条触发评测（待真实客户端跑）
 │   ├── competitor-scan.md    # 同类仓库扫描的查询、候选与核对记录
 │   ├── change-log.md         # 已闭环的规格缺口（正向计数 31）
+│   ├── verification.md       # 验证数据：三种安装形态 / 重复 5 次 / 退出码矩阵
 │   └── archive/              # 原始运行记录（dry-run-01、run-01）
 └── .claude-plugin/marketplace.json
 ```

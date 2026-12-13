@@ -60,10 +60,21 @@ def _get(url):
 
 
 def _try(url, retries=0):
+    """网络失败降级。429 明确标注为限流，避免被当成"没有相关研究"。"""
     last = None
     for i in range(retries + 1):
         try:
             return _get(url), None
+        except urllib.error.HTTPError as e:
+            if e.code == 429:
+                wait = e.headers.get("Retry-After") if e.headers else None
+                last = f"被限流（HTTP 429），等 {wait or '60'} 秒再试，或把 --limit 调小"
+            elif e.code == 400:
+                last = "请求被拒（HTTP 400）：参数不合规，检查检索词与过滤条件"
+            else:
+                last = f"HTTPError: {e.code}"
+            if i < retries:
+                time.sleep(3)
         except Exception as e:  # noqa: BLE001 - 网络错误必须降级而不是崩
             last = f"{type(e).__name__}: {e}"
             if i < retries:
@@ -107,7 +118,7 @@ def build_openalex_url(query, limit, since=None, until=None, lang=None, oa_only=
 
 def search_openalex(query, limit, since, until, lang, oa_only):
     url = build_openalex_url(query, limit, since, until, lang, oa_only)
-    data, err = _try(url)
+    data, err = _try(url, retries=1)   # 5xx 多为上游抖动，重试一次
     if err:
         return [], err
     out = []
@@ -550,6 +561,22 @@ def main():
                    help="从一个文件里抽出所有 DOI 逐个核验（年度复核 evidence.md 用）")
     a = p.parse_args()
 
+    def bad(msg):
+        print(f"❌ {msg}", file=sys.stderr)
+        sys.exit(2)
+
+    # 参数校验：不合格就地拒绝，别让接口替我们报错（会被误读成"没有结果"）
+    if a.query is not None and not a.query.strip():
+        bad("检索词为空。要给一个词或短语，例如 \"retrieval practice\"")
+    if a.limit < 1:
+        bad(f"--limit 必须是正整数，收到 {a.limit}")
+    if a.since and not re.fullmatch(r"\d{4}", a.since):
+        bad(f"--since 要四位年份，收到 {a.since}")
+    if a.until and not re.fullmatch(r"\d{4}", a.until):
+        bad(f"--until 要四位年份，收到 {a.until}")
+    if a.recent is not None and a.recent < 1:
+        bad(f"--recent 至少 1 天，收到 {a.recent}")
+
     if a.verify:
         info, err = verify_doi(a.verify)
         if err:
@@ -563,6 +590,9 @@ def main():
 
     if a.snowball:
         rows, note = snowball(a.snowball, a.limit, a.direction, a.depth)
+        if not rows:
+            print(f"❌ 雪球没结果：{note}", file=sys.stderr)
+            sys.exit(1)
         if note and note.startswith(("标题", "HTTP", "网络", "连接", "URL")):
             print(f"⚠ {note}")
         elif note:
@@ -574,6 +604,9 @@ def main():
 
     if a.verify_file:
         rows, note = verify_file(a.verify_file)
+        if note and note.startswith("读不到"):
+            print(f"❌ {note}", file=sys.stderr)
+            sys.exit(2)
         if note:
             print(f"ℹ {note}")
         if not rows:
@@ -616,6 +649,8 @@ def main():
         if err:
             print(f"⚠ {err}")
         print_table(rows, f"ISSN {a.journal_issn}")
+        if not rows:
+            sys.exit(1)
         return
 
     if not a.query:
@@ -660,6 +695,11 @@ def main():
     if not allrows and errors:
         print("❌ 所有数据源都失败了。这不是'没结果'，是这回没查成——别把它当成'没有相关研究'。",
               file=sys.stderr)
+        if any("503" in e or "500" in e for e in errors):
+            print("   上游返回 5xx（服务端故障，非本地问题）。可换源重试：", file=sys.stderr)
+            print("     --source pubmed（生物医学）/ --source arxiv（预印本）/ --source crossref（按 DOI 或 ISSN）",
+                  file=sys.stderr)
+            print("   或稍后重试；OpenAlex 检索接口单点故障时，单条记录查询通常仍可用。", file=sys.stderr)
         sys.exit(1)
     if errors:
         sys.exit(3)  # 部分源失败：有结果但不完整，调用方可以据此降级而不是当成完整结果

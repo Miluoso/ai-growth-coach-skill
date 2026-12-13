@@ -89,16 +89,22 @@ class TestDoiHelpers(unittest.TestCase):
         self.assertIn("10.1111/j.1467-9280.2006.01693.x", found)
 
     def test_verify_file_marks_missing(self):
+        """离线跑：把 verify_doi 打桩，避免测试依赖 Crossref 可用性。"""
         import tempfile
         with tempfile.NamedTemporaryFile("w", suffix=".md", delete=False, encoding="utf-8") as f:
-            f.write("10.9999/nope.0001\n")
+            f.write("10.9999/nope.0001\n10.1037/0003-066x.43.8.627\n")
             path = f.name
+        def fake_verify(doi):
+            if "nonexistent" in doi or "nope" in doi:
+                return None, "HTTPError: 404"
+            return {"title": "t", "year": 2000, "venue": "v"}, None
         try:
-            rows, _ = ls.verify_file(path, delay=0)
+            with mock.patch.object(ls, "verify_doi", side_effect=fake_verify):
+                rows, note = ls.verify_file(path, delay=0)
         finally:
             os.unlink(path)
-        self.assertTrue(rows)
-        self.assertEqual(rows[0]["source"], "MISSING")
+        self.assertEqual(len(rows), 2)
+        self.assertTrue(any(r["source"] == "MISSING" for r in rows))
 
 
 class TestSourceSelection(unittest.TestCase):
@@ -129,6 +135,70 @@ class TestSourceSelection(unittest.TestCase):
             with self.assertRaises(SystemExit) as cm:
                 ls.main()
         self.assertEqual(cm.exception.code, 2)
+
+
+class TestArgValidation(unittest.TestCase):
+    """脏参数就地拒绝，别发给接口——否则接口报错会被读成"没有相关研究"。"""
+
+    def _expect(self, argv, code, patch=None):
+        with mock.patch.object(sys, "argv", argv):
+            ctx = mock.patch.multiple(ls, **patch) if patch else None
+            if ctx:
+                with ctx:
+                    with self.assertRaises(SystemExit) as cm:
+                        ls.main()
+            else:
+                with self.assertRaises(SystemExit) as cm:
+                    ls.main()
+        self.assertEqual(cm.exception.code, code, f"{argv} 期望退出 {code}")
+
+    def test_empty_query(self):
+        self._expect(["lit_search.py", ""], 2)
+
+    def test_whitespace_query(self):
+        self._expect(["lit_search.py", "   "], 2)
+
+    def test_limit_zero(self):
+        self._expect(["lit_search.py", "x", "--limit", "0"], 2)
+
+    def test_limit_negative(self):
+        self._expect(["lit_search.py", "x", "--limit", "-3"], 2)
+
+    def test_since_not_year(self):
+        self._expect(["lit_search.py", "x", "--since", "abc"], 2)
+
+    def test_recent_zero(self):
+        self._expect(["lit_search.py", "--recent", "0"], 2)
+
+    def test_snowball_without_result(self):
+        with mock.patch.object(sys, "argv", ["lit_search.py", "--snowball", "nothing"]), \
+             mock.patch.object(ls, "snowball", return_value=([], "HTTPError: 503")):
+            with self.assertRaises(SystemExit) as cm:
+                ls.main()
+        self.assertEqual(cm.exception.code, 1)
+
+    def test_verify_file_missing(self):
+        self._expect(["lit_search.py", "--verify-file", "no-such-file.md"], 2)
+
+    def test_issn_without_result(self):
+        with mock.patch.object(sys, "argv", ["lit_search.py", "--journal-issn", "nope"]), \
+             mock.patch.object(ls, "journal_by_issn", return_value=([], "HTTPError: 500")):
+            with self.assertRaises(SystemExit) as cm:
+                ls.main()
+        self.assertEqual(cm.exception.code, 1)
+
+
+class TestRateLimitMessage(unittest.TestCase):
+    """429 必须被说成限流，不能被当成"查无此文"。"""
+
+    def test_429_message_mentions_limit(self):
+        import urllib.error
+        err = urllib.error.HTTPError("http://x", 429, "Too Many Requests", {"Retry-After": "30"}, None)
+        with mock.patch.object(ls, "_get", side_effect=err):
+            data, msg = ls._try("http://x")
+        self.assertIsNone(data)
+        self.assertIn("限流", msg)
+        self.assertIn("429", msg)
 
 
 if __name__ == "__main__":

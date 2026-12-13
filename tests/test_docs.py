@@ -41,11 +41,23 @@ class TestFrontmatter(unittest.TestCase):
         self.assertTrue(keys)
         self.assertEqual([k for k in keys if k not in self.ALLOWED], [])
 
-    def test_name_matches_dir(self):
+    def test_name_matches_marketplace_plugin(self):
+        """name 只需与 marketplace.json 的 plugin name 一致。
+
+        **不得断言克隆目录名**：用户按 README 装到 ~/.claude/skills/ai-growth-coach、
+        或把仓库 clone 成任意目录，甚至 CI 里 checkout 到随机路径，都必须通过。
+        """
         m = re.search(r"^name:\s*(\S+)", frontmatter(), re.M)
         self.assertIsNotNone(m)
-        self.assertEqual(m.group(1), "ai-growth-coach")
-        self.assertEqual(os.path.basename(ROOT), "ai-growth-coach-skill")  # 仓库名可不同
+        name = m.group(1)
+        self.assertRegex(name, r"^[a-z0-9][a-z0-9-]*$", "Agent Skills 规范要求小写与连字符")
+        plugins = [p.get("name") for p in json.loads(read(".claude-plugin", "marketplace.json"))["plugins"]]
+        self.assertIn(name, plugins, f"SKILL.md name={name} 与 marketplace plugin {plugins} 不一致")
+
+    def test_dir_name_is_not_a_requirement(self):
+        """目录名与 name 不同时不许报错——只提示，因为客户端要求的是安装后的目录名。"""
+        name = re.search(r"^name:\s*(\S+)", frontmatter(), re.M).group(1)
+        self.assertTrue(name)  # 目录名不同不构成失败，任何断言目录名的写法都会在 clone 成别处时误报
 
     def test_description_under_limits(self):
         n = len(description_text())
@@ -164,6 +176,7 @@ class TestNoFabricatedNumbers(unittest.TestCase):
 class TestGitignore(unittest.TestCase):
     """用户状态文件必须被忽略，模板必须入库——两者的规则只差一个根锚定。"""
 
+    @unittest.skipUnless(os.path.isdir(os.path.join(ROOT, ".git")), "不是 git 工作区（安装后的目录），跳过索引检查")
     def test_templates_are_tracked(self):
         import subprocess
         for f in ("progress.md", "memory.md", "decision.md", "calibration.md", "weekly.md"):
@@ -177,6 +190,26 @@ class TestGitignore(unittest.TestCase):
         gi = read(".gitignore")
         for name in ("/growth-progress.md", "/memory.md", "/decisions/", "/writing/", "/weekly/"):
             self.assertIn(name, gi, f".gitignore 需以 / 锚定 {name}，否则会连带排除 templates/")
+
+
+class TestSuiteHygiene(unittest.TestCase):
+    """防止再把"克隆目录名"写进断言——这个 bug 已经复发过一次。"""
+
+    def test_no_test_asserts_repo_dir_name(self):
+        """扫"assert 行里对 ROOT 取目录名"这一种写法（正则匹配真实调用，不匹配字面量）。"""
+        import glob
+        pattern = re.compile(r"assert.*basename\(\s*ROOT\s*\)", re.I)
+        offenders = []
+        for p in glob.glob(os.path.join(ROOT, "tests", "*.py")):
+            for i, line in enumerate(open(p, encoding="utf-8"), 1):
+                if pattern.search(line):
+                    offenders.append(f"{os.path.basename(p)}:{i}")
+        self.assertEqual(offenders, [], "测试不得断言仓库目录名：用户会 clone 或安装到任意路径")
+
+    def test_name_is_checked_against_marketplace(self):
+        """name 的一致性检查对象是 marketplace.json，不是目录。"""
+        text = open(os.path.join(ROOT, "tests", "test_docs.py"), encoding="utf-8").read()
+        self.assertIn("marketplace.json", text)
 
 
 if __name__ == "__main__":

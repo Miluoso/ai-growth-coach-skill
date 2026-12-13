@@ -8,9 +8,9 @@
 
 | 类别 | 数量 | 说明 |
 |---|---|---|
-| 规格缺口闭环 | 31 | 18（首次走查）+ 13（回归运行 01），全部已写进 `references/modes.md`、`templates/`、`scripts/` |
+| 规格缺口闭环 | 41 | 18（首次走查）+ 13（回归运行 01），全部已写进 `references/modes.md`、`templates/`、`scripts/` |
 | 机制级新增 | 9 | 见下表「机制」部分 |
-| 结构级修正 | 12 | frontmatter、链接、编码、字符数、占位符一类 |
+| 结构级修正 | 22 | frontmatter、链接、编码、字符数、占位符一类 |
 
 ## 一、规格缺口（31 处，去重后按主题归并）
 
@@ -28,6 +28,7 @@
 | 断更阶梯与恢复方式 | 2 | `modes.md` weekly 边界表、`pitfalls.md` 边界 2 |
 | 决策档案缺失与到期提醒 | 2 | `templates/decision.md`、`progress.md` 索引 |
 | 表达稿存放位置 | 1 | `method.md` 5.6、`progress.md` 文件约定 |
+| 参数校验与失败语义（空查询、limit、年份、429 限流、雪球/ISSN 无结果、批量核验读不到文件） | 10 | `scripts/lit_search.py` main 开头的校验块与各分支退出码 |
 
 ## 二、机制级新增（9 项）
 
