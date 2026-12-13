@@ -183,7 +183,7 @@ ai-growth-coach-skill/
 ├── scripts/
 │   ├── lit_search.py         # 文献检索、DOI 核验、批量核验、引文雪球（零依赖）
 │   └── check_progress.py     # 账本规则校验器：schema/章节/周次/档位/偏差符号/断更天数
-├── tests/                    # 41 条 unittest：编码、退出码、账本规则、文档一致性
+├── tests/                    # 43 条 unittest：编码、退出码、账本规则、文档一致性
 ├── templates/                # progress / weekly / decision / memory / calibration
 ├── examples/                 # 填写实例
 ├── evals/

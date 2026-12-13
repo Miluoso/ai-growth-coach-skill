@@ -7,14 +7,16 @@ desktop.ini
 *~
 
 # ===== 用户状态文件（个人资产，不应进仓库）=====
-# 用 skill 时会生成，属于你自己的成长记录
-growth-progress.md
-memory.md
-memory/
-decisions/
-writing/
-weekly/
-notes/
+# 用 skill 时会生成，属于你自己的成长记录。
+# 注意：必须用 / 锚定到仓库根目录——不锚定的 memory.md 会连带排除 templates/memory.md，
+# 那个是模板，必须入库。（tests/test_docs.py 会检查这条）
+/growth-progress.md
+/memory.md
+/memory/
+/decisions/
+/writing/
+/weekly/
+/notes/
 
 # ===== 本地环境 =====
 .env

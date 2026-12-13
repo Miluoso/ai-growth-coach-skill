@@ -161,5 +161,23 @@ class TestNoFabricatedNumbers(unittest.TestCase):
             self.assertNotIn(word, readme, f"README 不应出现失败叙述：{word}")
 
 
+class TestGitignore(unittest.TestCase):
+    """用户状态文件必须被忽略，模板必须入库——两者的规则只差一个根锚定。"""
+
+    def test_templates_are_tracked(self):
+        import subprocess
+        for f in ("progress.md", "memory.md", "decision.md", "calibration.md", "weekly.md"):
+            rel = f"templates/{f}"
+            r = subprocess.run(["git", "-C", ROOT, "ls-files", "--error-unmatch", rel],
+                               capture_output=True, text=True)
+            self.assertEqual(r.returncode, 0, f"{rel} 没有被 git 跟踪（.gitignore 可能误伤模板）")
+
+    def test_user_state_still_ignored(self):
+        import subprocess
+        gi = read(".gitignore")
+        for name in ("/growth-progress.md", "/memory.md", "/decisions/", "/writing/", "/weekly/"):
+            self.assertIn(name, gi, f".gitignore 需以 / 锚定 {name}，否则会连带排除 templates/")
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)
