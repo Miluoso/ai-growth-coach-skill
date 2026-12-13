@@ -8,6 +8,8 @@
 
 **AI 可以替你跑，不能替你长。**
 
+**已知边界**：本技能的行为规格可机械校验（70 条离线测试 + CI），但**触发率与模型遵从度未在任何真实客户端实测**；`evals/` 里的 60 条行为断言与 20 条触发评测目前验的是"规格是否规定了正确行为"，不是"模型是否照做"。实测数据补上之前，不宣称已验证。
+
 ---
 
 ## 一、证据
@@ -66,7 +68,7 @@ claude.ai 上传用的 ZIP 需满足两条：根目录是 `ai-growth-coach/`、�
 python -c "import shutil; shutil.make_archive('ai-growth-coach','zip','.','ai-growth-coach')"
 ```
 
-`description` 长 379 字符（按 YAML 解析后的值计）。规范与 Claude Code 上限为 1024，[claude.ai 帮助中心](https://support.claude.com/en/articles/12512198-how-to-create-custom-skills) 为 200 字符。前 200 字符包含完整的 18 个中文触发词与部分英文触发词（截到 `weekly`），**英文触发词尾部与典型问法会被截断**；只被截断的客户端里，中文触发不受影响。
+`description` 长 194 字符（按 YAML 解析后的值计），同时低于规范上限 1024 与 [claude.ai 帮助中心](https://support.claude.com/en/articles/12512198-how-to-create-custom-skills) 的 200，**任何客户端都不会截断**。内容依次是 14 个中文触发词、排除条件、5 个英文触发词、3 个典型问法。
 
 ### 客户端验证状态
 
@@ -82,13 +84,14 @@ python -c "import shutil; shutil.make_archive('ai-growth-coach','zip','.','ai-gr
 
 | 文件 | 字符 | 约 token |
 |---|---|---|
-| `SKILL.md`（常驻） | 7,913 | 3,900 |
-| `references/method.md` | 49,811 | 28,400 |
+| `SKILL.md`（常驻） | 9,104 | 4,410 |
+| `references/method.md`（索引） | 1,456 | 640 |
+| `references/method/` 十二节（单次只读一节） | 682–10,815 | 410–6,420 |
 | `references/evidence.md` | 25,422 | 12,100 |
-| `references/modes.md` | 11,938 | 6,400 |
-| 其余 references 五份合计 | 31,274 | 16,500 |
+| `references/modes.md` | 13,473 | 7,300 |
+| `其余 references 四份合计` | 31,274 | 16,500 |
 
-token 为估算：汉字按 0.75 token/字、其余字符按 4 字符/token（cl100k 一类的 BPE 在中文上的经验值，误差约 ±15%）。单次 `weekly` 只读 `modes.md` + `feedback.md` 的一节，约 4–6k token；`research` 若连读 `sources.md` 与 `method.md` 对应维度，约 31k token。
+token 为估算：汉字按 0.75 token/字、其余字符按 4 字符/token（cl100k 一类的 BPE 在中文上的经验值，误差约 ±15%）。单次 `weekly` 只读 `modes.md` + `feedback.md` 的一节，约 4–6k token；`research` 读 `sources.md` 与 `method/04-research-engine.md`，约 11k token；`decide` 读 `method/05-decision-engine.md`，约 12k token。拆分前 `method.md` 是 49,811 字符单文件（约 28k token），引到任意一节都要整读。
 
 ---
 
@@ -113,7 +116,7 @@ GitHub 上做学术类 Agent Skill 的仓库很多，本项目**在文献检索�
 文档里的规则如果有代码对应，就不再需要"相信作者"。三条命令各自带退出码：
 
 ```bash
-python -m unittest discover -s tests -t . -v                          # 59 条
+python -m unittest discover -s tests -t . -v                          # 70 条
 python scripts/check_progress.py examples/growth-progress.example.md    # 账本规则
 python scripts/lit_search.py "retrieval practice" --limit 3             # 检索可用性
 ```
@@ -177,7 +180,8 @@ CI 在每次推送与 PR 上跑这些检查（`.github/workflows/tests.yml`）�
 ai-growth-coach-skill/
 ├── SKILL.md                  # 入口：模式路由 + 核心定义 + 6 条红线（254 行）
 ├── references/
-│   ├── method.md             # 主体：三引擎 × 12 维 + 5维5难 × 3 档 + 周闭环 9 视角
+│   ├── method.md             # 索引：十二节各是什么、什么时候读
+│   ├── method/               # 十二节正文（三引擎 × 12 层、5维5难×3档、周闭环 9 视角…）
 │   ├── evidence.md           # 文献表、证据分级、争议与复制失败、待核实清单
 │   ├── feedback.md           # 四层反馈语法、反噬检查、14 个场景话术
 │   ├── modes.md              # 六模式完整规格：输入/逻辑/输出/边界
@@ -187,7 +191,7 @@ ai-growth-coach-skill/
 ├── scripts/
 │   ├── lit_search.py         # 文献检索、DOI 核验、批量核验、引文雪球（零依赖）
 │   └── check_progress.py     # 账本规则校验器：schema/章节/周次/档位/偏差符号/断更天数
-├── tests/                    # 59 条 unittest；manual_checks.py 做重复运行与边界扫查
+├── tests/                    # 70 条 unittest；manual_checks.py 做重复运行与边界扫查
 ├── templates/                # progress / weekly / decision / memory / calibration
 ├── examples/                 # 填写实例
 ├── evals/
@@ -248,7 +252,7 @@ python scripts/lit_search.py --snowball 10.1111/j.1467-9280.2006.01693.x --limit
 
 ## 十、修改指引
 
-- 内容主体在 `references/method.md`，原理层全部指向 `references/evidence.md`
+- 内容主体在 `references/method/`（十二节，按需只读一节），原理层全部指向 `references/evidence.md`
 - 新增维度前须回答"挂在哪条证据上"，挂不上则不增
 - 修改 `SKILL.md` 语气不影响 `references/` 内机制
 

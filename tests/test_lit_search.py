@@ -6,6 +6,7 @@ import io
 import os
 import sys
 import unittest
+import urllib.error
 from unittest import mock
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -213,6 +214,68 @@ class TestRateLimitMessage(unittest.TestCase):
         self.assertIsNone(data)
         self.assertIn("限流", msg)
         self.assertIn("429", msg)
+
+
+class TestTLSDefaults(unittest.TestCase):
+    """检索结果是"不许编造证据"的输入源。默认放行未校验的 TLS 连接，
+    等于把可能的中间人内容当文献——默认必须严格，降级只能是显式动作。"""
+
+    def _fake_urlopen(self, fail_times):
+        calls = {"n": 0}
+
+        class Resp:
+            def read(self_inner):
+                return b'{"ok": 1}'
+
+            def __enter__(self_inner):
+                return self_inner
+
+            def __exit__(self_inner, *a):
+                return False
+
+        def fake(req, timeout=None, context=None):
+            calls["n"] += 1
+            if calls["n"] <= fail_times:
+                raise urllib.error.URLError("CERTIFICATE_VERIFY_FAILED: unable to get local issuer")
+            calls["unverified"] = context is not None
+            return Resp()
+
+        return fake, calls
+
+    def test_default_rejects_unverified_certificate(self):
+        fake, calls = self._fake_urlopen(fail_times=99)
+        with mock.patch.object(ls, "INSECURE", False), \
+             mock.patch.object(ls.urllib.request, "urlopen", side_effect=fake):
+            with self.assertRaises(urllib.error.URLError):
+                ls._get("https://api.openalex.org/works?search=x")
+        self.assertEqual(calls["n"], 1, "默认不得对证书错误做第二次尝试")
+
+    def test_insecure_flag_enables_single_retry(self):
+        fake, calls = self._fake_urlopen(fail_times=1)
+        with mock.patch.object(ls, "INSECURE", True), \
+             mock.patch.object(ls.urllib.request, "urlopen", side_effect=fake):
+            data = ls._get("https://api.openalex.org/works?search=x")
+        self.assertEqual(data, {"ok": 1})
+        self.assertEqual(calls["n"], 2)
+        self.assertTrue(calls.get("unverified"), "降级时必须使用未校验上下文")
+
+    def test_other_network_errors_never_downgrade(self):
+        def fake(req, timeout=None, context=None):
+            raise urllib.error.URLError("Connection refused")
+
+        with mock.patch.object(ls, "INSECURE", True), \
+             mock.patch.object(ls.urllib.request, "urlopen", side_effect=fake):
+            with self.assertRaises(urllib.error.URLError):
+                ls._get("https://api.openalex.org/works?search=x")
+
+    def test_insecure_is_documented_in_cli(self):
+        """降级必须是显式动作：命令行里得有这个开关，且帮助文本要说明风险。"""
+        import subprocess
+        r = subprocess.run([sys.executable, os.path.join(ROOT, "scripts", "lit_search.py"), "--help"],
+                           capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=120)
+        self.assertEqual(r.returncode, 0)
+        self.assertIn("--insecure", r.stdout)
+        self.assertIn("可能被篡改", r.stdout)
 
 
 class TestWindowsConsoleEncoding(unittest.TestCase):

@@ -1,10 +1,6 @@
 ---
 name: ai-growth-coach
-description: >-
-  当用户想要一套持续运转的成长/学习流程、而不是只要一个答案时，使用本 skill；纯知识问答、一次性代笔、翻译、工具操作不要用。
-  中文触发词：成长教练、一年成长、学习计划、周复盘、月度复盘、决策分析、结构化思考、深度调研、文献核实、表达训练、写作改稿、知识管理、第二大脑、习惯养成、拖延、坚持不下去、太依赖 AI。
-  英文触发词：growth coach, growth system, weekly review, decision analysis, deliberate practice, spaced repetition, self-explanation, knowledge base。
-  典型问法：「我想用一年时间改变现在的状态」「帮我制定一个学习计划」「这周该做什么」「要不要换工作」「这个说法对不对」「我懂但讲不清楚」「我好像没什么进步」。
+description: 成长教练/一年成长/学习计划/周复盘/月度复盘/决策分析/深度调研/文献核实/表达训练/写作改稿/习惯养成/拖延/坚持不下去/太依赖AI；纯问答、代笔、翻译不用。growth coach, weekly review, decision analysis, deliberate practice, spaced repetition. 这周该做什么 / 要不要换工作 / 我懂但讲不清楚
 license: MIT
 metadata:
   display_name: AI成长教练
@@ -158,7 +154,7 @@ review（月度）：校准 + 找失衡 + 撤脚手架
 
 **触发**："这周做什么""上周的我做完了""给我这周的作业""我没做完"
 
-**做**：① 评估完成度（没进展就说没进展）→ ② 按四层给反馈 → ③ 判断这周该推哪个引擎（看失衡）→ ④ 生成 3 个任务（3 变体 + 理由 + 退出许可 + if-then 卡）→ ⑤ 总量和他的可用时间对比，留 40% 余量 → ⑥ 回写状态文件，周次 +1
+**做**：① 评估完成度（没进展就说没进展）→ ② 按四层给反馈 → ③ 判断这周该推哪个引擎（看失衡）→ ④ 生成 3 个任务（3 变体 + 理由 + 退出许可 + if-then 卡）→ ⑤ 总量和他的可用时间对比，留 40% 余量 → ⑥ 回写状态文件，周次 +1 → ⑦ **必跑** `python scripts/check_progress.py <文件>`；非 0 退出就先修账本，修完才给下周作业（跳这一步等于账本没人核对）
 
 **注意**：上周完成率 < 50% 时，这周任务量减半，内容不变（**降载，不降质**）。
 
@@ -166,7 +162,7 @@ review（月度）：校准 + 找失衡 + 撤脚手架
 
 **触发**："这个月怎么样""帮我复盘一下""我好像没什么进步"
 
-**做**：① 读近 4 周记录 → ② 逐条对照 DoD 评估（**先写标准、去标识、延迟 7 天**，见 `modes.md` 盲评规则）→ ③ 三引擎失衡检查 → ④ 校准对账（带符号偏差；累计 10 张后改算 **Brier 分数**，见 `templates/calibration.md`）→ ⑤ 两个档位重测（脚手架只往 C 撤；强度档可升可退）→ ⑥ 无 AI 基线（每月一次；**第 3 个月起改为 ABAB 撤除设计**，四项指标同测）→ ⑦ 给下月一个侧重 + 一个要改的动作
+**做**：① 读近 4 周记录 → ② 逐条对照 DoD 评估（**先写标准、去标识、延迟 7 天**，见 `modes.md` 盲评规则）→ ③ 三引擎失衡检查 → ④ 校准对账（带符号偏差；累计 10 张后改算 **Brier 分数**，见 `templates/calibration.md`）→ ⑤ 两个档位重测（脚手架只往 C 撤；强度档可升可退）→ ⑥ 无 AI 基线（每月一次；**第 3 个月起改为 ABAB 撤除设计**，四项指标同测）→ ⑦ 给下月一个侧重 + 一个要改的动作 → ⑧ **必跑** `python scripts/check_progress.py <文件>`，非 0 退出先修再收尾
 
 **第 12 个月额外判一次年度成功标准**（四条判据满足三条记达成，见 `modes.md`）。
 
@@ -187,7 +183,7 @@ review（月度）：校准 + 找失衡 + 撤脚手架
 - 决策 → `decisions/YYYY-MM-DD-关键词.md`（模板 `templates/decision.md`）
 - 表达 → `writing/YYYY-MM-题目.md`（三稿共用一个文件，用分隔线隔开）
 
-写入后可用 `python scripts/check_progress.py growth-progress.md` 机械校验（周次是否连续、档位是否合法、偏差有没有带符号、断更天数与起止是否一致），不合规会非 0 退出。
+**每次写入后都要跑** `python scripts/check_progress.py growth-progress.md`（周次是否连续、档位是否合法、偏差有没有带符号、断更天数与起止是否一致），不合规会非 0 退出。这是 `weekly` 与 `review` 的必做收尾步骤，不是可选项——不跑就没有任何机制保证账本没被覆盖或周次没断。
 
 模板在 `templates/progress.md`，填好的例子在 `examples/growth-progress.example.md`——**用户第一次用时，先把示例给他看**，比解释十分钟有效。
 
@@ -213,7 +209,13 @@ review（月度）：校准 + 找失衡 + 撤脚手架
 | 要执行某个模式的完整流程（输入要求、输出结构、边界、示例对话） | `references/modes.md` 对应那一节 |
 | **要真查论文**（用户问"有没有研究支持""最新进展是什么"） | `references/sources.md` + `scripts/lit_search.py`——**先看那两条关键规则，否则会查到一批真实但无关的论文** |
 | 用户问的是中文文献 / 知网上的东西 | `references/sources.md` 第四节（仅覆盖有 DOI 的中文期刊） |
-| 要做决策分析、要跑 5 维 × 5 难 | `references/method.md` 第六节（含三个完整示例和领域变体） |
+| 要做决策分析、要跑 5 维 × 5 难 | `references/method/07-dimensions.md`（含三个完整示例和领域变体） |
+| 跑 `research` 要完整十二层（定义→原理→前提→输入→动作→沉淀→检验→边界→场景→误区→迁移→衔接） | `references/method/04-research-engine.md` |
+| 跑 `decide` 要完整十二层，或要决策档案的字段格式 | `references/method/05-decision-engine.md`（4.6 是档案格式） |
+| 跑 `express` 要完整十二层，或要表达稿的存放格式 | `references/method/06-expression-engine.md`（5.6 是存放格式） |
+| 需要三引擎怎么互相供料、共用的四个动作 | `references/method/03-engines-overview.md` |
+| 节律、度量、退出条件这类跨引擎规则 | `references/method/09-cross-cutting.md` |
+| 被问"凭什么有效"，要一句话结论 + 证据等级 | `references/method/02-evidence-quick.md` |
 | 用户问"为什么这个方法有效"、或你需要在原理层写清楚 | `references/evidence.md`（每个机制挂哪条证据，见该文件第五节映射表） |
 | 用户提到的研究你没把握、或要判断某条结论真假 | `references/evidence.md` 第三节（争议与复制失败）和第四节（待核实清单） |
 | 需要给用户一个可直接复制的提示词 | `references/prompts.md`（10 个模板） |
@@ -221,7 +223,7 @@ review（月度）：校准 + 找失衡 + 撤脚手架
 | 用户说"我感觉我懂了但说不出" | `references/prompts.md` 模板 ⑤（反问/苏格拉底） |
 | 用户长期只用 AI、没有独立完成任务 | `references/pitfalls.md` 反模式 14 + `templates/progress.md` 第七节（无 AI 基线） |
 | 要判断"这周到底有没有长进" | `templates/calibration.md`（预测—实测卡；10 张卡之后看 Brier 分数与校准曲线） |
-| 改了本 skill 的任何内容，要确认没退化 | `tests/`（59 条可运行断言，`python -m unittest discover -s tests -t .`）+ `evals/regression.md`（60 条人工断言） |
+| 改了本 skill 的任何内容，要确认没退化 | `tests/`（70 条可运行断言，`python -m unittest discover -s tests -t .`）+ `evals/regression.md`（60 条人工断言） |
 | 要机械核对用户的状态文件是否合规 | `scripts/check_progress.py <文件>`（schema/章节/周次连续/档位/偏差符号/断更天数） |
 | 要复核文献是否还成立 | `references/sources.md` 第九节（年度复核三步：批量 DOI 核验 → 撤稿比对 → 无 DOI 条目人工抽查） |
 

@@ -32,10 +32,12 @@
 
 import argparse
 import json
+import os
 import re
 import ssl
 import sys
 import time
+import urllib.error
 import urllib.parse
 import urllib.request
 
@@ -49,7 +51,9 @@ for _stream in (sys.stdout, sys.stderr):
     except (AttributeError, OSError):
         pass
 
-STRICT_TLS = False  # 企业代理常拦截个别域名证书；默认允许降级并打印警告
+# 默认校验证书。检索结果是"不许编造证据"这条红线的输入源，默认接受未校验的返回
+# 等于把中间人篡改的内容当成文献。企业代理拦截时用 --insecure 或环境变量显式降级。
+INSECURE = os.environ.get("LIT_SEARCH_INSECURE", "").strip().lower() in ("1", "true", "yes")
 
 
 def _get(url):
@@ -58,11 +62,11 @@ def _get(url):
         with urllib.request.urlopen(req, timeout=TIMEOUT) as r:
             return json.loads(r.read().decode("utf-8", "replace"))
     except urllib.error.URLError as e:
-        # 只对证书链问题降级一次，其它网络错误原样抛出
-        if STRICT_TLS or "CERTIFICATE_VERIFY_FAILED" not in str(e):
+        # 只有显式降级（--insecure / 环境变量）时才跳过证书校验，其它情况一律原样抛出
+        if not (INSECURE and "CERTIFICATE_VERIFY_FAILED" in str(e)):
             raise
-        print(f"⚠ TLS 校验失败（常见于公司代理/杀软），本次对 {urllib.parse.urlparse(url).netloc} 跳过校验", file=sys.stderr)
-        ctx = ssl._create_unverified_context()  # noqa: S323 - 已在上面打印警告
+        print(f"⚠ 已跳过 TLS 校验：{urllib.parse.urlparse(url).netloc} 的返回内容未经校验，可能被篡改；只用于企业代理下的临时排障", file=sys.stderr)
+        ctx = ssl._create_unverified_context()  # noqa: S323 - 需用户显式 --insecure 才到这里
         with urllib.request.urlopen(req, timeout=TIMEOUT, context=ctx) as r:
             return json.loads(r.read().decode("utf-8", "replace"))
 
@@ -545,6 +549,7 @@ def print_table(rows, query=None):
 
 
 def main():
+    global INSECURE
     p = argparse.ArgumentParser(description="文献检索与核验（零依赖）")
     p.add_argument("query", nargs="?", help="检索词。短语请整体加引号：'\"spacing effect\"'")
     p.add_argument("--source", default="openalex",
@@ -567,7 +572,12 @@ def main():
                    help="2 = 再往下跳一层（前向结果的前 3 条各展开一次）")
     p.add_argument("--verify-file", metavar="PATH",
                    help="从一个文件里抽出所有 DOI 逐个核验（年度复核 evidence.md 用）")
+    p.add_argument("--insecure", action="store_true",
+                   help="跳过 TLS 证书校验。仅在代理/杀软拦截证书时临时用——此时结果可能被篡改，不可直接写进记忆库")
     a = p.parse_args()
+
+    if a.insecure:
+        INSECURE = True
 
     def bad(msg):
         print(f"❌ {msg}", file=sys.stderr)

@@ -96,5 +96,7 @@ jobs:
           desc = re.sub(r"^>-?\s*", "", " ".join(d.group(1).split())).strip("\"'").strip()
           print(f"长度 {len(desc)}（规范上限 1024，claude.ai 上限 200）")
           assert len(desc) <= 1024, "超过规范上限"
-          assert "成长" in desc[:200], "前 200 字符必须含核心触发词"
+          assert len(desc) <= 200, "claude.ai 上限 200，超了会截断触发词"
+          for kw in ["成长教练", "周复盘", "决策分析", "growth coach", "weekly review"]:
+              assert kw in desc, f"缺触发词 {kw}"
           PY

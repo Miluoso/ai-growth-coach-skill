@@ -60,8 +60,10 @@ class TestFrontmatter(unittest.TestCase):
         self.assertTrue(name)  # 目录名不同不构成失败，任何断言目录名的写法都会在 clone 成别处时误报
 
     def test_description_under_limits(self):
+        """claude.ai 上限 200 比规范上限 1024 更紧，按 200 卡，超了英文触发词会被截掉。"""
         n = len(description_text())
         self.assertLessEqual(n, 1024, "规范上限 1024")
+        self.assertLessEqual(n, 200, "claude.ai 上传上限 200：超了会被截断，触发词丢失")
         self.assertGreater(n, 150, "太短会触发不足")
 
 
@@ -78,9 +80,11 @@ class TestDescriptionLengthConsistency(unittest.TestCase):
     def test_trigger_evals_matches_measured(self):
         n = len(description_text())
         text = read("evals", "trigger-evals.md")
-        found = [int(x) for x in re.findall(r"(?<!\d)(\d{3,4})\s*字符", text)]
+        # 只认"当前/实测"口径的字符数；1024 与 200 是规范上限，不是本 skill 的值
+        found = [int(x) for x in re.findall(r"\*\*(\d{1,4}) 字符\*\*", text)]
         bad = [x for x in found if x != n and x not in (1024, 200)]
         self.assertEqual(bad, [], f"trigger-evals.md 里的字符数 {bad} 与实测 {n} 不符")
+        self.assertIn(f"**{n} 字符**", text, "trigger-evals.md 应写明本 skill 的实测字符数")
 
     def test_first_200_words_honest(self):
         """README 不许声称"前 200 字符完整"——中文触发词在内，英文触发词被截断。"""
@@ -210,6 +214,89 @@ class TestSuiteHygiene(unittest.TestCase):
         """name 的一致性检查对象是 marketplace.json，不是目录。"""
         text = open(os.path.join(ROOT, "tests", "test_docs.py"), encoding="utf-8").read()
         self.assertIn("marketplace.json", text)
+
+
+class TestCountedNumbers(unittest.TestCase):
+    """文档里的"N 条测试"必须等于实际的 test 函数数量。
+
+    三处文档各写一个数、靠人工同步，是这类仓库最常见的漂移来源：
+    改一次测试就漏改一处，读者看到的是自相矛盾。这里机械核对。
+    """
+
+    def _actual(self):
+        n = 0
+        for f in glob.glob(os.path.join(ROOT, "tests", "test_*.py")):
+            with open(f, encoding="utf-8") as fh:
+                n += sum(1 for line in fh if line.strip().startswith("def test_"))
+        return n
+
+    def test_readme_command_count_matches(self):
+        n = self._actual()
+        with open(os.path.join(ROOT, "README.md"), encoding="utf-8") as fh:
+            readme = fh.read()
+        found = [int(x) for x in re.findall(r"unittest discover[^\n]*#\s*(\d+) 条", readme)]
+        self.assertTrue(found, "README 的校验命令旁应写明条数")
+        self.assertEqual([x for x in found if x != n], [], f"README 命令旁写了 {found}，实际 {n} 条")
+
+    def test_skill_md_count_matches(self):
+        n = self._actual()
+        with open(os.path.join(ROOT, "SKILL.md"), encoding="utf-8") as fh:
+            text = fh.read()
+        found = [int(x) for x in re.findall(r"(\d+) 条可运行断言", text)]
+        self.assertTrue(found, "SKILL.md 的路由表应写明可运行断言条数")
+        self.assertEqual([x for x in found if x != n], [], f"SKILL.md 写了 {found}，实际 {n} 条")
+
+    def test_tree_listing_matches(self):
+        n = self._actual()
+        with open(os.path.join(ROOT, "README.md"), encoding="utf-8") as fh:
+            readme = fh.read()
+        found = [int(x) for x in re.findall(r"(\d+) 条 unittest", readme)]
+        self.assertTrue(found, "README 的目录树应写明 unittest 条数")
+        self.assertEqual([x for x in found if x != n], [], f"目录树写了 {found}，实际 {n} 条")
+
+
+class TestContextCostTable(unittest.TestCase):
+    """README 的上下文成本表必须与实测字符数一致——写大或写小都是在误导读者。"""
+
+    def _rows(self):
+        with open(os.path.join(ROOT, "README.md"), encoding="utf-8") as fh:
+            readme = fh.read()
+        start = readme.index("| 文件 | 字符 | 约 token |")
+        end = readme.index("token 为估算", start)
+        rows = {}
+        for name, chars in re.findall(r"\| `([^`]+)`[^|]*\| ([\d,]+) \|", readme[start:end]):
+            rows[name] = int(chars.replace(",", ""))
+        return rows
+
+    def _chars(self, rel):
+        with open(os.path.join(ROOT, rel), encoding="utf-8") as fh:
+            return len(fh.read())
+
+    def test_skill_md_size(self):
+        rows = self._rows()
+        self.assertIn("SKILL.md", rows)
+        self.assertEqual(rows["SKILL.md"], self._chars("SKILL.md"))
+
+    def test_method_index_size(self):
+        rows = self._rows()
+        self.assertIn("references/method.md", rows)
+        self.assertEqual(rows["references/method.md"], self._chars("references/method.md"))
+
+    def test_single_reference_sizes(self):
+        rows = self._rows()
+        for rel in ("references/evidence.md", "references/modes.md"):
+            with self.subTest(rel=rel):
+                self.assertIn(rel, rows)
+                self.assertEqual(rows[rel], self._chars(rel), f"{rel} 字符数与 README 不符")
+
+    def test_method_parts_count(self):
+        import glob
+        parts = glob.glob(os.path.join(ROOT, "references/method/*.md"))
+        self.assertEqual(len(parts), 12, "三引擎十二层 + 五维五难 + 周闭环等应拆成 12 节")
+        with open(os.path.join(ROOT, "references/method.md"), encoding="utf-8") as fh:
+            index = fh.read()
+        for p in parts:
+            self.assertIn(os.path.basename(p), index, f"索引里应列出 {os.path.basename(p)}")
 
 
 if __name__ == "__main__":

@@ -4,27 +4,27 @@
 >
 > 复跑：`python tests/manual_checks.py runs` 与 `python tests/manual_checks.py robust`。
 
-## 一、测试套件（59 条，离线，不需网络）
+## 一、测试套件（70 条，离线，不需网络）
 
 ### 同目录重复 5 次
 
 | 次 | 用例 | 跳过 | 结果 | 耗时 |
 |---|---|---|---|---|
-| 1 | 59 | 0 | OK | 1.03 s |
-| 2 | 59 | 0 | OK | 1.06 s |
-| 3 | 59 | 0 | OK | 1.02 s |
-| 4 | 59 | 0 | OK | 1.13 s |
-| 5 | 59 | 0 | OK | 1.17 s |
+| 1 | 70 | 0 | OK | 1.21 s |
+| 2 | 70 | 0 | OK | 1.06 s |
+| 3 | 70 | 0 | OK | 1.09 s |
+| 4 | 70 | 0 | OK | 1.04 s |
+| 5 | 70 | 0 | OK | 1.18 s |
 
-中位耗时 1.06 s，极差 0.15 s。5/5 通过，无偶发失败。
+中位耗时 1.09 s，极差 0.17 s。5/5 通过，无偶发失败。
 
 ### 三种安装形态（关键：不依赖克隆目录名）
 
 | 形态 | 目录名 | 用例 | 跳过 | 结果 |
 |---|---|---|---|---|
-| README 装法，无 `.git` | `ai-growth-coach` | 59 | 1 | OK |
-| 任意目录名，带 `.git` | `random-name-xyz` | 59 | 0 | OK |
-| 中文 + 空格目录名，无 `.git` | `我的技能 clone` | 59 | 1 | OK |
+| README 装法，无 `.git` | `ai-growth-coach` | 70 | 1 | OK |
+| 任意目录名，带 `.git` | `random-name-xyz` | 70 | 0 | OK |
+| 中文 + 空格目录名，无 `.git` | `我的技能 clone` | 70 | 1 | OK |
 
 跳过的 1 条是 git 索引检查（`test_templates_are_tracked`），它只在 `.git` 存在时有意义；其余 55 条在任何目录名下都必须通过。
 
@@ -34,7 +34,7 @@
 
 | 版本 | 用例 | 结果 |
 |---|---|---|
-| 3.11.9 | 59 | OK |
+| 3.11.9 | 70 | OK |
 
 （同机另一个解释器指向同一路径，因此只列一行；测试仅用标准库，无第三方依赖。）
 
@@ -101,7 +101,7 @@
 
 | 作业 | 矩阵 | 检查 |
 |---|---|---|
-| `unittest` | Python 3.11 / 3.12 × Ubuntu / Windows | 59 条测试、账本校验器（模板 + 示例，`--strict`）、CLI 帮助可用 |
+| `unittest` | Python 3.11 / 3.12 × Ubuntu / Windows | 70 条测试、账本校验器（模板 + 示例，`--strict`）、CLI 帮助可用 |
 | `packaging` | Ubuntu | 复制成别的目录名后测试仍通过；ZIP 根目录为 `ai-growth-coach/` 且条目不含反斜杠；`description` 长度与前 200 字符含触发词 |
 
 徽章：README 顶部。CI 只跑离线检查，不访问任何学术接口——上游故障不会让构建变红。
@@ -126,3 +126,19 @@
 1. 脚本自身修正——`scripts/lit_search.py` 与 `scripts/check_progress.py` 启动时把 stdout/stderr 重设为 UTF-8（`errors="replace"` 兜底），Windows 用户本地运行也不会崩。
 2. 工作流与测试——workflow 顶层设 `PYTHONUTF8=1` / `PYTHONIOENCODING=utf-8`，并在环境步骤里打印一次中文自检；测试调用 `main()` 时用 `quiet()` 吞掉输出，测试只关心退出码与行为。
 3. 回归锁定——新增 3 条测试，在 `PYTHONIOENCODING=cp1252` 下用子进程跑 `lit_search.py --help`、`check_progress.py`、空查询报错，断言无 `UnicodeEncodeError`。
+
+
+## 七、2026-12-13 复审后的改动与实测
+
+外部审查列出 6 项问题，逐项核对后的处理与证据：
+
+| 项 | 核对结果 | 处理 | 可核对的证据 |
+|---|---|---|---|
+| 文档里的测试条数三处矛盾（39 / 56） | 该快照已过时；当前为 70 | 三处统一，并加 3 条断言：README 与 SKILL.md 里的条数必须等于 `def test_` 实际数量 | `TestCountedNumbers` 3 条通过；实测 70 |
+| `description` 379 字符被 claude.ai 截断到 200 | 属实 | 重写为 194 字符，同时低于规范 1024 与 claude.ai 200，任何客户端都不截断；含 14 个中文触发词、5 个英文触发词、3 个典型问法 | `TestDescriptionLengthConsistency` + CI 的 `description` 步骤；实测 194 |
+| `STRICT_TLS = False` 默认关闭证书校验 | 属实 | 默认严格校验；只有 `--insecure` 或 `LIT_SEARCH_INSECURE=1` 才降级，降级警告写明结果可能被篡改 | `TestTLSDefaults` 4 条：默认不降级、显式降级只重试一次、其它网络错误不降级、`--insecure` 出现在帮助里 |
+| `method.md` 49,811 字符单文件 | 属实（123 KB / 28,400 token） | 拆成 `references/method/` 十二节 + 索引；`research` 只读 04（9,743 字符 / 约 5,770 token），`decide` 读 05（10,815 / 6,424），`express` 读 06（8,247 / 4,904） | 拆分前后字符总数 49,811 完全一致；12 节正文逐行比对一致；`TestContextCostTable` 4 条锁定 README 成本表与实测 |
+| `check_progress.py` 是可选项 | 属实 | 改为 `weekly` 第 ⑦ 步与 `review` 收尾的必做步骤，非 0 退出先修账本再给下周作业 | SKILL.md 与 `references/modes.md` 对应段落 |
+| 触发与遵从未验证 | 属实，本地无法验证 | README 顶部明示已知边界；不写"已验证" | README「已知边界」段 |
+
+测试规模从 59 增至 70；五次重复运行与三种目录形态全部通过，中位 1.09 s。
