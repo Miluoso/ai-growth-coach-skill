@@ -93,3 +93,15 @@
 | 单条 DOI 核验 | 正常（Crossref 200） |
 
 结论：上游 5xx 时脚本不会静默成功，也不会把"查不成"说成"没结果"；已在 `_try` 里对 5xx 重试一次，并在全失败分支给出替代源。
+
+
+## 五、CI（自动执行的同一套检查）
+
+`.github/workflows/tests.yml` 在每次 push 与 PR 上跑：
+
+| 作业 | 矩阵 | 检查 |
+|---|---|---|
+| `unittest` | Python 3.11 / 3.12 × Ubuntu / Windows | 56 条测试、账本校验器（模板 + 示例，`--strict`）、CLI 帮助可用 |
+| `packaging` | Ubuntu | 复制成别的目录名后测试仍通过；ZIP 根目录为 `ai-growth-coach/` 且条目不含反斜杠；`description` 长度与前 200 字符含触发词 |
+
+徽章：README 顶部。CI 只跑离线检查，不访问任何学术接口——上游故障不会让构建变红。

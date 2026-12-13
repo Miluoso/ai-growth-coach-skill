@@ -2,7 +2,7 @@
 """文档一致性测试：把"人读一遍看有没有写错"换成机器断言。
 
 覆盖的都是曾经真实不一致过的点：description 字符数三处不同、引用了不存在的文件、
-文档里写了数字但没人核对。跑法：在仓库根目录 `python -m unittest discover -s tests -v`
+文档里写了数字但没人核对。跑法：在仓库根目录 `python -m unittest discover -s tests -t . -v`
 """
 
 import glob

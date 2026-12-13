@@ -1,5 +1,7 @@
 # AI Growth Coach · AI 成长教练
 
+![tests](https://github.com/Miluoso/ai-growth-coach-skill/actions/workflows/tests.yml/badge.svg)
+
 用 AI 在一年内长出一项可验证的能力，而不是累积阅读量。
 
 标准 Agent Skill（`SKILL.md` + `references/`），中文，MIT。适用于 Claude Code、claude.ai 及一切兼容 Agent Skills 规范的客户端。
@@ -111,10 +113,12 @@ GitHub 上做学术类 Agent Skill 的仓库很多，本项目**在文献检索�
 文档里的规则如果有代码对应，就不再需要"相信作者"。三条命令各自带退出码：
 
 ```bash
-python -m unittest discover -s tests -v                                # 39 条
+python -m unittest discover -s tests -t . -v                          # 56 条
 python scripts/check_progress.py examples/growth-progress.example.md    # 账本规则
 python scripts/lit_search.py "retrieval practice" --limit 3             # 检索可用性
 ```
+
+CI 在每次推送与 PR 上跑这些检查（`.github/workflows/tests.yml`）：Python 3.11/3.12 × Ubuntu/Windows 各一轮测试与账本校验，另加两个只在 CI 做的检查——把仓库复制成别的目录名后测试仍须通过、claude.ai 的 ZIP 根目录与条目分隔符合规。
 
 | 命令 | 覆盖什么 | 失败时 |
 |---|---|---|

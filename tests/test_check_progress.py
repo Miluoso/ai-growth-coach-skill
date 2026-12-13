@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """账本规则校验器的测试：每条规则都要有一个故意写坏的样例。
 
-    python -m unittest discover -s tests -v
+    python -m unittest discover -s tests -t . -v
 """
 
 import os

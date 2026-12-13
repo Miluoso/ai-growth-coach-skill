@@ -1,0 +1,91 @@
+name: tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  unittest:
+    name: py${{ matrix.python }} / ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+        python: ["3.11", "3.12"]
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+
+      - name: 环境信息
+        run: python -V
+
+      - name: 测试套件（离线，56 条）
+        run: python -m unittest discover -s tests -t . -v
+
+      - name: 账本校验器（模板）
+        run: python scripts/check_progress.py templates/progress.md --template --strict
+
+      - name: 账本校验器（示例）
+        run: python scripts/check_progress.py examples/growth-progress.example.md --strict
+
+      - name: 命令行入口可用性
+        run: python scripts/lit_search.py --help
+
+  packaging:
+    name: 打包与规范
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: 目录名无关性（clone 成别的名字后测试仍须通过）
+        run: |
+          cd "$RUNNER_TEMP"
+          cp -r "$GITHUB_WORKSPACE" ai-growth-coach
+          cd ai-growth-coach
+          python -m unittest discover -s tests -t .
+
+      - name: claude.ai 上传包结构（根目录 + 正斜杠条目）
+        run: |
+          python - <<'PY'
+          import os, shutil, zipfile
+          src = os.environ["GITHUB_WORKSPACE"]
+          work = os.environ["RUNNER_TEMP"]
+          stage = os.path.join(work, "pkg", "ai-growth-coach")
+          os.makedirs(stage, exist_ok=True)
+          for item in os.listdir(src):
+              if item in (".git", "__pycache__"):
+                  continue
+              s, d = os.path.join(src, item), os.path.join(stage, item)
+              shutil.copytree(s, d) if os.path.isdir(s) else shutil.copy2(s, d)
+          zip_path = os.path.join(work, "pkg", "ai-growth-coach.zip")
+          shutil.make_archive(zip_path[:-4], "zip", os.path.dirname(stage), "ai-growth-coach")
+          names = zipfile.ZipFile(zip_path).namelist()
+          assert "ai-growth-coach/SKILL.md" in names, "ZIP 根目录必须是 ai-growth-coach/"
+          assert not [n for n in names if "\\" in n], "条目不得含反斜杠"
+          print(f"条目 {len(names)} 个，结构合规")
+          PY
+
+      - name: description 长度与前 200 字符
+        run: |
+          python - <<'PY'
+          import re
+          t = open("SKILL.md", encoding="utf-8").read()
+          fm = re.match(r"^---\r?\n(.*?)\r?\n---\r?\n", t, re.S).group(1)
+          d = re.search(r"^description:\s*(.+?)(?=^\w+:|\Z)", fm, re.M | re.S)
+          desc = re.sub(r"^>-?\s*", "", " ".join(d.group(1).split())).strip("\"'").strip()
+          print(f"长度 {len(desc)}（规范上限 1024，claude.ai 上限 200）")
+          assert len(desc) <= 1024, "超过规范上限"
+          assert "成长" in desc[:200], "前 200 字符必须含核心触发词"
+          PY

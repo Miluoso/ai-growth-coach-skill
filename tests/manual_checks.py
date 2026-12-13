@@ -36,7 +36,7 @@ def _force_rm(path):
 
 def run_suite(path):
     t0 = time.time()
-    p = subprocess.run([PY, "-m", "unittest", "discover", "-s", "tests"], cwd=path,
+    p = subprocess.run([PY, "-m", "unittest", "discover", "-s", "tests", "-t", "."], cwd=path,
                        capture_output=True, text=True, encoding="utf-8", errors="replace", env=_env())
     dt = time.time() - t0
     out = (p.stdout or "") + (p.stderr or "")
