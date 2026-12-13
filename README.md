@@ -113,7 +113,7 @@ GitHub 上做学术类 Agent Skill 的仓库很多，本项目**在文献检索�
 文档里的规则如果有代码对应，就不再需要"相信作者"。三条命令各自带退出码：
 
 ```bash
-python -m unittest discover -s tests -t . -v                          # 56 条
+python -m unittest discover -s tests -t . -v                          # 59 条
 python scripts/check_progress.py examples/growth-progress.example.md    # 账本规则
 python scripts/lit_search.py "retrieval practice" --limit 3             # 检索可用性
 ```
@@ -187,7 +187,7 @@ ai-growth-coach-skill/
 ├── scripts/
 │   ├── lit_search.py         # 文献检索、DOI 核验、批量核验、引文雪球（零依赖）
 │   └── check_progress.py     # 账本规则校验器：schema/章节/周次/档位/偏差符号/断更天数
-├── tests/                    # 56 条 unittest；manual_checks.py 做重复运行与边界扫查
+├── tests/                    # 59 条 unittest；manual_checks.py 做重复运行与边界扫查
 ├── templates/                # progress / weekly / decision / memory / calibration
 ├── examples/                 # 填写实例
 ├── evals/

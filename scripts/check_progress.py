@@ -14,6 +14,14 @@ import argparse
 import re
 import sys
 
+# Windows 控制台默认代码页不是 UTF-8（英文系统为 cp1252），本脚本输出含中文与 ❌/⚠，
+# 直接用默认编码打印会抛 UnicodeEncodeError，看上去像"脚本坏了"。这里强制 UTF-8。
+for _stream in (sys.stdout, sys.stderr):
+    try:
+        _stream.reconfigure(encoding="utf-8", errors="replace")
+    except (AttributeError, OSError):
+        pass
+
 RULES = "见 templates/progress.md 与 references/modes.md"
 
 

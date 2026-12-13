@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """检索脚本的测试：URL 构造合规、编码不重复、失败可被调用方感知。"""
 
+import contextlib
+import io
 import os
 import sys
 import unittest
@@ -10,6 +12,18 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "scripts"))
 
 import lit_search as ls  # noqa: E402
+
+
+def quiet(fn, *a, **k):
+    """调用 main() 时把输出吞掉。
+
+    为什么必须这样：Windows 控制台默认代码页不是 UTF-8，脚本里的中文输出会抛
+    UnicodeEncodeError。这个异常与"检索是否可用"无关，却会让测试在 Windows 上红。
+    测试只关心退出码与行为，不关心屏幕上的字。
+    """
+    buf = io.StringIO()
+    with contextlib.redirect_stdout(buf), contextlib.redirect_stderr(buf):
+        return fn(*a, **k)
 
 
 class TestQueryEncoding(unittest.TestCase):
@@ -56,8 +70,8 @@ class TestExitCodes(unittest.TestCase):
              mock.patch.object(ls, "SOURCES", sources):
             if try_side is not None:
                 with mock.patch.object(ls, "_try", side_effect=try_side):
-                    return ls.main()
-            return ls.main()
+                    return quiet(ls.main)
+            return quiet(ls.main)
 
     def test_all_sources_fail_exits_1(self):
         src = {"openalex": lambda *a, **k: ([], "TimeoutError: boom")}
@@ -126,14 +140,14 @@ class TestSourceSelection(unittest.TestCase):
         sources = {n: make(n) for n in ("openalex", "crossref", "europepmc", "biorxiv", "medrxiv")}
         with mock.patch.object(sys, "argv", ["lit_search.py", "x", "--source", "all"]), \
              mock.patch.object(ls, "SOURCES", sources):
-            ls.main()
+            quiet(ls.main)
         self.assertEqual(sorted(captured["called"]), ["crossref", "openalex"])
 
     def test_preprint_server_alone_requires_recent(self):
         with mock.patch.object(sys, "argv", ["lit_search.py", "x", "--source", "biorxiv"]), \
              mock.patch.object(ls, "SOURCES", {"biorxiv": lambda *a, **k: ([], None)}):
             with self.assertRaises(SystemExit) as cm:
-                ls.main()
+                quiet(ls.main)
         self.assertEqual(cm.exception.code, 2)
 
 
@@ -146,10 +160,10 @@ class TestArgValidation(unittest.TestCase):
             if ctx:
                 with ctx:
                     with self.assertRaises(SystemExit) as cm:
-                        ls.main()
+                        quiet(ls.main)
             else:
                 with self.assertRaises(SystemExit) as cm:
-                    ls.main()
+                    quiet(ls.main)
         self.assertEqual(cm.exception.code, code, f"{argv} 期望退出 {code}")
 
     def test_empty_query(self):
@@ -174,7 +188,7 @@ class TestArgValidation(unittest.TestCase):
         with mock.patch.object(sys, "argv", ["lit_search.py", "--snowball", "nothing"]), \
              mock.patch.object(ls, "snowball", return_value=([], "HTTPError: 503")):
             with self.assertRaises(SystemExit) as cm:
-                ls.main()
+                quiet(ls.main)
         self.assertEqual(cm.exception.code, 1)
 
     def test_verify_file_missing(self):
@@ -184,7 +198,7 @@ class TestArgValidation(unittest.TestCase):
         with mock.patch.object(sys, "argv", ["lit_search.py", "--journal-issn", "nope"]), \
              mock.patch.object(ls, "journal_by_issn", return_value=([], "HTTPError: 500")):
             with self.assertRaises(SystemExit) as cm:
-                ls.main()
+                quiet(ls.main)
         self.assertEqual(cm.exception.code, 1)
 
 
@@ -199,6 +213,34 @@ class TestRateLimitMessage(unittest.TestCase):
         self.assertIsNone(data)
         self.assertIn("限流", msg)
         self.assertIn("429", msg)
+
+
+class TestWindowsConsoleEncoding(unittest.TestCase):
+    """Windows 控制台代码页不是 UTF-8。脚本输出含中文与 ❌/⚠，
+    不修正编码就会抛 UnicodeEncodeError，用户看到的是崩，不是结果。"""
+
+    def _run(self, args, encoding):
+        import subprocess
+        env = dict(os.environ, PYTHONIOENCODING=encoding)
+        return subprocess.run([sys.executable] + args, cwd=ROOT,
+                              capture_output=True, text=True,
+                              encoding="utf-8", errors="replace", env=env, timeout=120)
+
+    def test_lit_help_under_cp1252(self):
+        r = self._run(["scripts/lit_search.py", "--help"], "cp1252")
+        self.assertEqual(r.returncode, 0, r.stderr[:300])
+        self.assertNotIn("UnicodeEncodeError", r.stderr)
+
+    def test_check_progress_under_cp1252(self):
+        r = self._run(["scripts/check_progress.py", "templates/progress.md", "--template"], "cp1252")
+        self.assertEqual(r.returncode, 0, r.stderr[:300])
+        self.assertNotIn("UnicodeEncodeError", r.stderr)
+        self.assertIn("通过", r.stdout)
+
+    def test_empty_query_message_under_cp1252(self):
+        r = self._run(["scripts/lit_search.py", ""], "cp1252")
+        self.assertEqual(r.returncode, 2)
+        self.assertNotIn("UnicodeEncodeError", r.stderr)
 
 
 if __name__ == "__main__":

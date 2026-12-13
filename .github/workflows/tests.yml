@@ -9,6 +9,12 @@ on:
 permissions:
   contents: read
 
+# Windows runner 的控制台代码页不是 UTF-8，脚本里的中文输出会抛 UnicodeEncodeError。
+# 强制 Python 走 UTF-8 模式，让四个平台组合行为一致。
+env:
+  PYTHONUTF8: "1"
+  PYTHONIOENCODING: utf-8
+
 jobs:
   unittest:
     name: py${{ matrix.python }} / ${{ matrix.os }}
@@ -25,8 +31,11 @@ jobs:
         with:
           python-version: ${{ matrix.python }}
 
-      - name: 环境信息
-        run: python -V
+      - name: 环境信息与编码
+        run: |
+          python -V
+          python -c "print('中文输出正常')"
+          python -c "import sys; print(sys.stdout.encoding)"
 
       - name: 测试套件（离线，56 条）
         run: python -m unittest discover -s tests -t . -v

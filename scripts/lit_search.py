@@ -41,6 +41,14 @@ import urllib.request
 
 UA = "lit-search/1.0 (agent skill; contact: user)"
 TIMEOUT = 20
+# Windows 控制台默认代码页不是 UTF-8（英文系统为 cp1252），本脚本输出含中文与 ❌/⚠，
+# 直接用默认编码打印会抛 UnicodeEncodeError，看上去像"脚本坏了"。这里强制 UTF-8。
+for _stream in (sys.stdout, sys.stderr):
+    try:
+        _stream.reconfigure(encoding="utf-8", errors="replace")
+    except (AttributeError, OSError):
+        pass
+
 STRICT_TLS = False  # 企业代理常拦截个别域名证书；默认允许降级并打印警告
 
 
