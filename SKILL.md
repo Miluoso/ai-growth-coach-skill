@@ -7,7 +7,7 @@ metadata:
   display_name_en: AI Growth Coach
   description_zh: 用 AI 实现一年成长的三引擎方法论：调研记忆、决策训练、表达专修，由一周闭环驱动。只布置一周作业，强制闭卷自测、自我改写与来源核对。
   description_en: A three-engine method for a year of growth with AI — research-memory, decision training, expression coaching — driven by a weekly loop. One week of homework only, with mandatory closed-book self-testing, self-rewriting and source verification.
-  version: "1.0"
+  version: "1.0.0"
   author: ai-growth-coach
   visibility: public
   agent_created: true
@@ -176,7 +176,7 @@ review（月度）：校准 + 找失衡 + 撤脚手架
 
 **读写规则**：开始前读；结束后有变化才写；**追加不覆盖**；周次连续（断更也要记）。
 
-**必须有的字段**：基本信息（含两个档位）· DoD 清单与评分 · 当前进度 · 历史记录（每周一行）· 待解决卡点 · 校准记录 + **决策档案索引（每周扫到期项）** · 无 AI 基线 · 迁移矩阵 · 月度复盘 · 断更记录。
+**必须有的字段**：基本信息（含两个档位）· DoD 清单与评分 · 当前进度 · 历史记录（每周一行）· 待解决卡点 · 校准记录 + **决策档案索引（每周扫到期项）** · 无 AI 基线 · 迁移矩阵 · 月度复盘 · 断更记录 · 迁移记录（模板版本升级时留痕）。
 
 **内容分三处存，账本只管记账**：
 - 记忆 → `memory.md`（模板 `templates/memory.md`）
@@ -223,7 +223,7 @@ review（月度）：校准 + 找失衡 + 撤脚手架
 | 用户说"我感觉我懂了但说不出" | `references/prompts.md` 模板 ⑤（反问/苏格拉底） |
 | 用户长期只用 AI、没有独立完成任务 | `references/pitfalls.md` 反模式 14 + `templates/progress.md` 第七节（无 AI 基线） |
 | 要判断"这周到底有没有长进" | `templates/calibration.md`（预测—实测卡；10 张卡之后看 Brier 分数与校准曲线） |
-| 改了本 skill 的任何内容，要确认没退化 | `tests/`（70 条可运行断言，`python -m unittest discover -s tests -t .`）+ `evals/regression.md`（60 条人工断言） |
+| 改了本 skill 的任何内容，要确认没退化 | `tests/`（74 条可运行断言，`python -m unittest discover -s tests -t .`）+ `evals/regression.md`（60 条人工断言） |
 | 要机械核对用户的状态文件是否合规 | `scripts/check_progress.py <文件>`（schema/章节/周次连续/档位/偏差符号/断更天数） |
 | 要复核文献是否还成立 | `references/sources.md` 第九节（年度复核三步：批量 DOI 核验 → 撤稿比对 → 无 DOI 条目人工抽查） |
 

@@ -86,15 +86,14 @@ class TestDescriptionLengthConsistency(unittest.TestCase):
         self.assertEqual(bad, [], f"trigger-evals.md 里的字符数 {bad} 与实测 {n} 不符")
         self.assertIn(f"**{n} 字符**", text, "trigger-evals.md 应写明本 skill 的实测字符数")
 
-    def test_first_200_words_honest(self):
-        """README 不许声称"前 200 字符完整"——中文触发词在内，英文触发词被截断。"""
-        d = description_text()
-        readme = read("README.md")
-        if "前 200" in readme and "自足" in readme:
-            self.assertNotIn("截断不丢关键信息", readme,
-                             "英文触发词确实被截断，不能声称不丢信息")
-            self.assertIn("中文触发词", readme, "应说明前 200 里到底有什么")
-            self.assertIn("截断", readme)
+    def test_head_carries_triggers(self):
+        """description 已压到 200 字符内，截断风险消失；这条锁住"头部必须有触发词"，
+        防止以后再加字把触发词挤到后面（claude.ai 口径仍是 200）。"""
+        head = description_text()[:200]
+        for kw in ("成长教练", "周复盘", "决策分析", "growth coach", "weekly review", "decision analysis"):
+            self.assertIn(kw, head, f"前 200 字符缺触发词：{kw}")
+        self.assertIn("这周该做什么", head, "前 200 字符应有典型问法")
+        self.assertIn("不会截断", read("README.md"), "README 应写明任何客户端都不会截断")
 
 
 class TestReferences(unittest.TestCase):
@@ -297,6 +296,38 @@ class TestContextCostTable(unittest.TestCase):
             index = fh.read()
         for p in parts:
             self.assertIn(os.path.basename(p), index, f"索引里应列出 {os.path.basename(p)}")
+
+
+class TestCrossFileCounts(unittest.TestCase):
+    """跨文件的数字必须互相对得上：README / SKILL.md / 模板 / 校验器 / 评测集。"""
+
+    def test_progress_sections_count(self):
+        """账本模板有几个章节，README、SKILL.md 与校验器的必备清单就得是几个。"""
+        template = read("templates", "progress.md")
+        heads = len(re.findall(r"(?m)^## ", template))
+        self.assertEqual(heads, 11, f"templates/progress.md 有 {heads} 个章节")
+        self.assertIn("记录十一项", read("README.md"), "README 应写十一项")
+        self.assertIn("迁移记录", read("SKILL.md"), "SKILL.md 的字段清单应含迁移记录")
+
+    def test_trigger_evals_count(self):
+        rows = len(re.findall(r"(?m)^\|\s*\d+\s*\|", read("evals", "trigger-evals.md")))
+        self.assertEqual(rows, 27, f"trigger-evals.md 实际 {rows} 条")
+        self.assertIn("27 条触发评测", read("README.md"), "README 应写 27 条触发评测")
+
+    def test_change_log_totals(self):
+        log = read("evals", "change-log.md")
+        gaps = re.search(r"规格缺口（(\d+) 处", log)
+        self.assertIsNotNone(gaps)
+        section = log[log.index("## 一、规格缺口"):log.index("## 二、机制级新增")]
+        rows = [int(x) for x in re.findall(r"(?m)^\|[^|]+\|\s*(\d+)\s*\|", section)]
+        self.assertEqual(sum(rows), int(gaps.group(1)), f"第一节各行相加 {sum(rows)}，标题写 {gaps.group(1)}")
+
+    def test_engine_layers_named_layers_not_dimensions(self):
+        """引擎的十二个子节叫"层"；"维度"留给 5 维决策与 3 个横切维度。"""
+        for p in ("references/evidence.md", "references/method.md"):
+            text = read(*p.split("/"))
+            self.assertNotIn("12 维度", text, f"{p} 里引擎子节应叫十二层")
+            self.assertNotIn("十二维度", text, f"{p} 里引擎子节应叫十二层")
 
 
 if __name__ == "__main__":

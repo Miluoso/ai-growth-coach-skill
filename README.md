@@ -8,7 +8,7 @@
 
 **AI 可以替你跑，不能替你长。**
 
-**已知边界**：本技能的行为规格可机械校验（70 条离线测试 + CI），但**触发率与模型遵从度未在任何真实客户端实测**；`evals/` 里的 60 条行为断言与 20 条触发评测目前验的是"规格是否规定了正确行为"，不是"模型是否照做"。实测数据补上之前，不宣称已验证。
+**已知边界**：本技能的行为规格可机械校验（74 条离线测试 + CI），但**触发率与模型遵从度未在任何真实客户端实测**；`evals/` 里的 60 条行为断言与 27 条触发评测（12 正例 / 10 负例 / 5 边界）目前验的是"规格是否规定了正确行为"，不是"模型是否照做"。实测数据补上之前，不宣称已验证。
 
 ---
 
@@ -84,14 +84,14 @@ python -c "import shutil; shutil.make_archive('ai-growth-coach','zip','.','ai-gr
 
 | 文件 | 字符 | 约 token |
 |---|---|---|
-| `SKILL.md`（常驻） | 9,104 | 4,410 |
-| `references/method.md`（索引） | 1,456 | 640 |
-| `references/method/` 十二节（单次只读一节） | 682–10,815 | 410–6,420 |
-| `references/evidence.md` | 25,422 | 12,100 |
-| `references/modes.md` | 13,473 | 7,300 |
-| `其余 references 四份合计` | 31,274 | 16,500 |
+| `SKILL.md`（常驻） | 9,124 | 4,421 |
+| `references/method.md`（索引） | 1,450 | 637 |
+| `references/method/` 十二节（单次只读一节） | 682–10,815 | 408–6,424 |
+| `references/evidence.md` | 25,409 | 12,105 |
+| `references/modes.md` | 13,473 | 7,303 |
+| `其余 references 四份合计` | 31,274 | 16,452 |
 
-token 为估算：汉字按 0.75 token/字、其余字符按 4 字符/token（cl100k 一类的 BPE 在中文上的经验值，误差约 ±15%）。单次 `weekly` 只读 `modes.md` + `feedback.md` 的一节，约 4–6k token；`research` 读 `sources.md` 与 `method/04-research-engine.md`，约 11k token；`decide` 读 `method/05-decision-engine.md`，约 12k token。拆分前 `method.md` 是 49,811 字符单文件（约 28k token），引到任意一节都要整读。
+token 为估算：汉字按 0.75 token/字、其余字符按 4 字符/token（cl100k 一类的 BPE 在中文上的经验值，误差约 ±15%）。单次成本按"常驻 `SKILL.md` + 本次读入的文件"计：`weekly` 约 5.7k（`modes.md` weekly 一节 + `feedback.md` 一节）、`research` 约 13k（`sources.md` + `method/04-research-engine.md`）、`decide` 约 12k（`modes.md` decide 一节 + `method/05-decision-engine.md`）、`express` 约 10k。拆分前 `method.md` 是 49,811 字符单文件（约 28k token），引到任意一节都要整读。
 
 ---
 
@@ -116,12 +116,12 @@ GitHub 上做学术类 Agent Skill 的仓库很多，本项目**在文献检索�
 文档里的规则如果有代码对应，就不再需要"相信作者"。三条命令各自带退出码：
 
 ```bash
-python -m unittest discover -s tests -t . -v                          # 70 条
+python -m unittest discover -s tests -t . -v                          # 74 条
 python scripts/check_progress.py examples/growth-progress.example.md    # 账本规则
 python scripts/lit_search.py "retrieval practice" --limit 3             # 检索可用性
 ```
 
-CI 在每次推送与 PR 上跑这些检查（`.github/workflows/tests.yml`）：Python 3.11/3.12 × Ubuntu/Windows 各一轮测试与账本校验，另加两个只在 CI 做的检查——把仓库复制成别的目录名后测试仍须通过、claude.ai 的 ZIP 根目录与条目分隔符合规。
+CI 在每次推送与 PR 上跑这些检查（`.github/workflows/tests.yml`）：Python 3.11/3.12 × Ubuntu/Windows 各一轮测试与账本校验，另加三项只在 CI 做的检查——复制成别的目录名后测试仍须通过、claude.ai 的 ZIP 根目录与条目分隔符合规、`description` ≤ 200 字符且含必含触发词。
 
 | 命令 | 覆盖什么 | 失败时 |
 |---|---|---|
@@ -164,7 +164,7 @@ CI 在每次推送与 PR 上跑这些检查（`.github/workflows/tests.yml`）�
 
 ## 六、状态文件
 
-在工作目录读写 `growth-progress.md`（不在 skill 目录内，避免更新覆盖）。记录十项：基本信息与档位 · DoD 清单 · 当前进度 · 每周历史 · 待解决卡点 · 校准记录（预测 vs 实际）· 无 AI 基线 · 迁移矩阵 · 月度复盘 · 断更记录。
+在工作目录读写 `growth-progress.md`（不在 skill 目录内，避免更新覆盖）。记录十一项：基本信息与档位 · DoD 清单 · 当前进度 · 每周历史 · 待解决卡点 · 校准记录（预测 vs 实际）· 无 AI 基线 · 迁移矩阵 · 月度复盘 · 断更记录 · 迁移记录。
 
 两条硬规则：**追加不覆盖**、**周次连续**（断更也记）。
 
@@ -178,7 +178,7 @@ CI 在每次推送与 PR 上跑这些检查（`.github/workflows/tests.yml`）�
 
 ```
 ai-growth-coach-skill/
-├── SKILL.md                  # 入口：模式路由 + 核心定义 + 6 条红线（254 行）
+├── SKILL.md                  # 入口：模式路由 + 核心定义 + 6 条红线
 ├── references/
 │   ├── method.md             # 索引：十二节各是什么、什么时候读
 │   ├── method/               # 十二节正文（三引擎 × 12 层、5维5难×3档、周闭环 9 视角…）
@@ -191,14 +191,14 @@ ai-growth-coach-skill/
 ├── scripts/
 │   ├── lit_search.py         # 文献检索、DOI 核验、批量核验、引文雪球（零依赖）
 │   └── check_progress.py     # 账本规则校验器：schema/章节/周次/档位/偏差符号/断更天数
-├── tests/                    # 70 条 unittest；manual_checks.py 做重复运行与边界扫查
+├── tests/                    # 74 条 unittest；manual_checks.py 做重复运行与边界扫查
 ├── templates/                # progress / weekly / decision / memory / calibration
 ├── examples/                 # 填写实例
 ├── evals/
 │   ├── regression.md         # 60 条行为断言（6 模式 × 10）
-│   ├── trigger-evals.md      # 20 条触发评测（待真实客户端跑）
+│   ├── trigger-evals.md      # 27 条触发评测（待真实客户端跑）
 │   ├── competitor-scan.md    # 同类仓库扫描的查询、候选与核对记录
-│   ├── change-log.md         # 已闭环的规格缺口（正向计数 31）
+│   ├── change-log.md         # 已闭环的规格缺口（正向计数 41）
 │   ├── verification.md       # 验证数据：三种安装形态 / 重复 5 次 / 退出码矩阵
 │   └── archive/              # 原始运行记录（dry-run-01、run-01）
 └── .claude-plugin/marketplace.json
