@@ -332,5 +332,34 @@ class TestWindowsConsoleEncoding(unittest.TestCase):
         self.assertNotIn("UnicodeEncodeError", r.stderr)
 
 
+class TestSeedResolution(unittest.TestCase):
+    """雪球种子必须校验：OpenAlex 对任意查询词都会返回一条「最像」的论文。
+
+    修复前 `--snowball "zzzz-not-exist-9999"` 会静默解析成一篇纳米科学论文，返回 20 条
+    无关记录、退出码 0——垃圾输入看起来像成功。
+    """
+
+    FAKE_GARBAGE = {"results": [{"title": "In quest of a systematic framework for unifying and defining nanoscience"}]}
+
+    def test_garbage_seed_is_rejected(self):
+        with mock.patch.object(ls, "_try", return_value=(self.FAKE_GARBAGE, None)):
+            seed, err = ls._resolve_seed("zzzz-not-exist-9999")
+        self.assertIsNone(seed)
+        self.assertIn("种子没解析到", err)
+
+    def test_matching_title_seed_passes(self):
+        fake = {"results": [{"title": "Your Brain on ChatGPT: Accumulation of Cognitive Debt"}]}
+        with mock.patch.object(ls, "_try", return_value=(fake, None)):
+            seed, err = ls._resolve_seed("Your Brain on ChatGPT")
+        self.assertIsNotNone(seed)
+        self.assertIsNone(err)
+
+    def test_snowball_returns_error_for_garbage(self):
+        with mock.patch.object(ls, "_try", return_value=(self.FAKE_GARBAGE, None)):
+            rows, err = ls.snowball("zzzz-not-exist-9999", 5)
+        self.assertEqual(rows, [])
+        self.assertIn("种子没解析到", err)
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

@@ -417,6 +417,21 @@ def _oa_row(w, source):
     }
 
 
+def _title_hit(query, title):
+    """标题检索只取 1 条时必须校验，否则垃圾词会静默匹配到无关论文。
+
+    规则：查询词（去停用词）里至少 60% 出现在标题中，且至少命中 1 个词。
+    """
+    stop = {"the", "of", "a", "an", "and", "in", "on", "for", "to", "with", "is"}
+    q = [w for w in re.findall(r"[0-9a-z\u4e00-\u9fff]+", (query or "").lower()) if w not in stop]
+    if not q:
+        return False
+    t = (title or "").lower()
+    hit = sum(1 for w in q if w in t)
+    need = max(1, (len(q) * 6 + 9) // 10)  # ceil(0.6 * n)
+    return hit >= need
+
+
 def _resolve_seed(arg):
     """DOI / OpenAlex ID / 标题 → OpenAlex work 对象"""
     a = arg.strip()
@@ -435,6 +450,10 @@ def _resolve_seed(arg):
         res = data.get("results") or []
         if not res:
             return None, f"标题没匹配到：{a}"
+        title = res[0].get("title") or res[0].get("display_name") or ""
+        if not _title_hit(a, title):
+            return None, (f"种子没解析到：标题检索返回的是「{title[:60]}」，与输入「{a[:60]}」不符；"
+                          f"请改用 DOI 或 OpenAlex ID")
         return res[0], None
     data, err = _try(url)
     if err:

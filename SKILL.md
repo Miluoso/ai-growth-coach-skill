@@ -99,7 +99,7 @@ review（月度）：校准 + 找失衡 + 撤脚手架
 
 ## 反馈四层（每周回传时的标准结构）
 
-用户交上来的往往是自我层的话（"我做不出来""我是不是不适合"）。**如果你回"你已经很棒了"，你也落在自我层**——而超过 38% 的反馈会降低表现，机制正是把注意力从任务引向自我。
+用户交上来的往往是自我层的话（"我做不出来""我是不是不适合"）。**如果你回"你已经很棒了"，你也落在自我层**——而超过 1/3 的反馈会降低表现，机制正是把注意力从任务引向自我。
 
 所以每次都按这四层回：
 
@@ -223,7 +223,7 @@ review（月度）：校准 + 找失衡 + 撤脚手架
 | 用户说"我感觉我懂了但说不出" | `references/prompts.md` 模板 ⑤（反问/苏格拉底） |
 | 用户长期只用 AI、没有独立完成任务 | `references/pitfalls.md` 反模式 14 + `templates/progress.md` 第七节（无 AI 基线） |
 | 要判断"这周到底有没有长进" | `templates/calibration.md`（预测—实测卡；10 张卡之后看 Brier 分数与校准曲线） |
-| 改了本 skill 的任何内容，要确认没退化 | `tests/`（83 条可运行断言，`python -m unittest discover -s tests -t .`）+ `evals/regression.md`（60 条人工断言） |
+| 改了本 skill 的任何内容，要确认没退化 | `tests/`（86 条可运行断言，`python -m unittest discover -s tests -t .`）+ `evals/regression.md`（60 条人工断言） |
 | 要机械核对用户的状态文件是否合规 | `scripts/check_progress.py <文件>`（schema/章节/周次连续/档位/偏差符号/断更天数） |
 | 要复核文献是否还成立 | `references/sources.md` 第九节（年度复核三步：批量 DOI 核验 → 撤稿比对 → 无 DOI 条目人工抽查） |
 

@@ -5,8 +5,8 @@
 ## 1. 定位
 
 把「用 AI 在一年内长出一项可验证的能力」做成一份可执行的 Agent Skill：三个引擎（调研记忆、决策训练、表达专修）由一个每周闭环驱动，只交付一周作业，强制闭卷自测、本人重写与来源核验。
-产物是可机械校验的行为规格——`SKILL.md` 路由、`references/` 十二层方法与文献证据、两个零依赖脚本、83 条离线断言，中文，MIT，适用于 Claude Code、claude.ai 及兼容 Agent Skills 的客户端。
-最强结果：83 条断言 5 次重复全过、CI 5/5 通过；**触发率与模型遵从度未在真实客户端实测**——运行器与评测集已就绪，缺登录凭据。
+产物是可机械校验的行为规格——`SKILL.md` 路由、`references/` 十二层方法与文献证据、两个零依赖脚本、86 条离线断言，中文，MIT，适用于 Claude Code、claude.ai 及兼容 Agent Skills 的客户端。
+最强结果：86 条断言 5 次重复全过、CI 5/5 通过；**触发率与模型遵从度未在真实客户端实测**——运行器与评测集已就绪，缺登录凭据。
 
 **AI 可以替你跑，不能替你长。**
 
@@ -16,9 +16,9 @@
 
 | 结果 | 数值 | 条件 / 数据 | 95% CI | 来源 |
 |---|---|---|---|---|
-| 离线断言 | 83/83 通过；重复 5 次 5/5 | Python 3.11.9，Windows，无网络 | 确定性断言，不适用 | 自跑 · [`evals/verification.md`](evals/verification.md) |
+| 离线断言 | 86/86 通过；重复 5 次 5/5 | Python 3.11.9，Windows，无网络 | 确定性断言，不适用 | 自跑 · [`evals/verification.md`](evals/verification.md) |
 | CI | 5 个作业全绿 | GitHub Actions：3.11/3.12 × Ubuntu/Windows + 打包校验 | — | 自跑 · Actions 运行记录 |
-| 边界退出码 | 20 条边界输入只出现 0 / 1 / 2 / 3 | `lit_search.py` 参数校验与网络失败分支 | — | 自跑 |
+| 边界退出码 | 20 条边界输入只出现 0 / 1 / 2 / 3（其中 3 条依赖上游响应，17 条可离线复现） | `lit_search.py` 参数校验与网络失败分支 | — | 自跑 · `evals/verification.md` §二 |
 | 安装形态 | 3 种目录名（`ai-growth-coach`、随机英文名、中文带空格名）全过 | 有 `.git` 与无 `.git` 两种克隆 | — | 自跑 |
 | `description` | 194 字符 | YAML 解析值 | 上限 1,024（旧帮助页写 200，按更严的 200 卡）| — | 自跑 |
 | 上下文成本 | research ≈13k / decide ≈12k / express ≈10k / weekly ≈5.7k token | 常驻 `SKILL.md` + 单次读入文件 | 估算 ±15% | 估算 · §5 |
@@ -31,12 +31,12 @@
 |---|---|---|---|---|
 | 练习阶段成绩 | 直接给答案 +48%、只给提示 +127%；撤掉 AI 后闭卷 **−17% / ≈0** | Bastani et al. 2025, *PNAS* 122(26)，n≈1000，三臂 RCT | 原论文报告 | 引用 |
 | 主观感受与实测成绩 | 符号相反 | 同上 | — | 引用 |
-| 专用 AI tutor 学习增益 | 0.63–1.3σ，用时更短 | Kestin et al. 2025, *Scientific Reports* 15:17458，n=194 | 原论文报告 | 引用 |
-| 无法引用刚写的内容 | 83%，且文章所有权感最低 | Kosmyna et al. 2025, arXiv:2506.08872，n=54，**预印本** | 原论文报告 | 引用 |
-| 反馈干预 | 平均 d=0.41，但 38% 的干预降低表现 | Kluger & DeNisi 1996, *Psychological Bulletin*，607 个效应量 | — | 引用 |
+| 专用 AI tutor 学习增益 | 线性回归 0.63σ（受天花板效应低估）；分位数回归 0.73–1.3σ；用时更短 | Kestin et al. 2025, *Scientific Reports* 15:17458，n=194（233 人报名） | 原论文报告 | 引用 |
+| 难以引用刚写的内容 | 摘要原话：LLM 组 struggled to accurately quote their own work；所有权感最低（具体比例待核实） | Kosmyna et al. 2025, arXiv:2506.08872，n=54，**预印本** | — | 引用 |
+| 反馈干预 | 平均 d=0.41，但超过 1/3 的干预降低表现 | Kluger & DeNisi 1996, *Psychological Bulletin*，607 个效应量、23,663 个观测 | — | 引用 |
 | 自我解释诱导 | g=0.55，跨年龄学科稳健 | Bisra et al. 2018, *Educational Psychology Review* | — | 引用 |
 | 实施意图（if-then） | d=0.65 | Gollwitzer & Sheeran 2006，94 项检验 | — | 引用 |
-| 刻意练习解释方差 | 教育 4%、职业 <1% | Macnamara et al. 2014, *Psychological Science*，88 项研究 | — | 引用 |
+| 刻意练习解释方差 | 游戏 26%、音乐 21%、体育 18%、教育 4%、职业 <1% | Macnamara et al. 2014, *Psychological Science* | — | 引用 |
 | 远迁移 | small or null | Sala et al. 2019 二阶元分析 | — | 引用 |
 | MOOC 完课率 | 长期 <10%，第一周为流失高峰 | 多来源，二级证据 | — | 引用 |
 
@@ -93,8 +93,8 @@ review（每月）  校准对账 + 找失衡 + 撤脚手架
 ### 设计取舍
 
 - 不给年度计划：年度计划依赖未知信息（可投入时长、卡点位置、兴趣稳定性），且一次性拉满负荷第一周即超载；定「这一年要长出的三样东西」，只交付第一周。一年 = 52 次可交付循环。
-- 必须本人重写：只有主动生成的内容可提取；83% 的 AI 使用者无法引用自己刚写的内容（引用，预印本 n=54）。
-- 断更：漏一天不算（Lally et al. 2010，中位 66 天形成自动化，偶尔漏一天不显著损害）；连续漏两次降到最小动作，永不补作业。
+- 必须本人重写：只有主动生成的内容可提取；LLM 组难以准确引用自己刚写的内容、所有权感最低（引用，预印本 n=54；具体比例待核实）。
+- 断更：漏一天不算（Lally et al. 2010：96 人 84 天，达 95% 自动化需 18–254 天；偶尔漏一天不显著损害）；连续漏两次降到最小动作，永不补作业。
 - 学会的判据：闭卷自测（每月抽 5 条）、无 AI 基线（每月一次全程不用 AI 完成同类任务）、校准记录（判断前写把握度，事后算带符号偏差）。
 
 ## 4. 评估与证伪
@@ -112,7 +112,7 @@ review（每月）  校准对账 + 找失衡 + 撤脚手架
 
 **证伪的假设**
 
-- 「多源检索与引文雪球是差异」不成立：抽查 8 组查询、83 个仓库，`cited_by` 与 citation chasing 已有 433★ / 287★ 的实现 → 检索层不构成差异，差异只在检索之后（可结算的预测、可校验的账本、按失衡排的每周作业）。记录见 [`evals/competitor-scan.md`](evals/competitor-scan.md)。
+- 「多源检索与引文雪球是差异」不成立：抽查 8 组查询、83 个仓库，`cited_by` 与 citation chasing 已有 449★ / 304★ 的实现（2026-12-21 复核） → 检索层不构成差异，差异只在检索之后（可结算的预测、可校验的账本、按失衡排的每周作业）。记录见 [`evals/competitor-scan.md`](evals/competitor-scan.md)。
 - 「AI 让学习更快」在直接给答案的用法上不成立：撤掉 AI 后闭卷 −17%（引用，Bastani et al. 2025）。
 
 **未验证**
@@ -142,7 +142,7 @@ python -c "import shutil; shutil.make_archive('ai-growth-coach','zip','.','ai-gr
 ### 校验
 
 ```bash
-python -m unittest discover -s tests -t . -v                          # 83 条
+python -m unittest discover -s tests -t . -v                          # 86 条
 python scripts/check_progress.py examples/growth-progress.example.md    # 账本规则
 python scripts/lit_search.py "retrieval practice" --limit 3             # 检索可用性
 ```
@@ -190,7 +190,7 @@ ai-growth-coach-skill/
 ├── scripts/
 │   ├── lit_search.py         # 文献检索、DOI 核验、批量核验、引文雪球（零依赖）
 │   └── check_progress.py     # 账本规则校验器：schema/章节/周次/档位/偏差符号/断更天数
-├── tests/                    # 83 条 unittest；manual_checks.py 做重复运行与边界扫查
+├── tests/                    # 86 条 unittest；manual_checks.py 做重复运行与边界扫查
 ├── templates/                # progress / weekly / decision / memory / calibration
 ├── examples/                 # 填写实例
 ├── evals/
@@ -214,9 +214,9 @@ ai-growth-coach-skill/
 | `SKILL.md`（常驻） | 9,124 | 4,421 |
 | `references/method.md`（索引） | 1,509 | 665 |
 | `references/method/` 十二节（单次只读一节） | 692–10,825 | 413–6,429 |
-| `references/evidence.md` | 25,455 | 12,134 |
+| `references/evidence.md` | 26,681 | 12,592 |
 | `references/modes.md` | 13,502 | 7,321 |
-| `其余 references 四份合计` | 31,570 | 16,580 |
+| `其余 references 四份合计` | 31,607 | 16,598 |
 
 token 为估算：汉字按 0.75 token/字、其余字符按 4 字符/token（cl100k 一类 BPE 在中文上的经验值，误差约 ±15%）。单次成本按「常驻 `SKILL.md` + 本次读入的文件」计：`weekly` 约 5.7k（`modes.md` weekly 一节 + `feedback.md` 一节）、`research` 约 13k（`sources.md` + `method/04-research-engine.md`）、`decide` 约 12k（`modes.md` decide 一节 + `method/05-decision-engine.md`）、`express` 约 10k。拆分前 `method.md` 是 49,811 字符单文件（约 28k token），引到任意一节都要整读。
 

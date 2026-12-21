@@ -47,10 +47,10 @@
 | Cepeda, Pashler, Vul, Wixted & Rohrer `[元分析]` | 2006, *Psychological Bulletin* 132(3) | 184 篇/317 实验/839 评估：总时长相同时分散优于集中；最佳间隔随目标保持时长变化，无统一时刻表 | 记忆库排复习点；"记一年"要按月级间隔排 |
 | Bjork & Bjork 新废用理论；Kornell & Bjork `[实验]` | 2011/2009, *JEP: General* 138(4) | 让提取变难（间隔、交错、测试）损害当下表现、提升长期保持；学习者把"熟悉感"误当"掌握" | 误区层：读起来顺 ≠ 学会了 |
 | Dunlosky, Rawson, Marsh, Nathan & Willingham `[系统综述]` | 2013, *Psychological Science in the Public Interest* 14(1) | 10 种技巧评级：**高效用仅 2 种（练习测试、分散练习）**；中等 3 种（交错、追问式精加工、自我解释）；**低效用 5 种（总结、划线、关键词记忆、文字想象、重读）** | 明确禁用"划线/收藏/总结"计入学习量 |
-| Brunmair & Richter `[元分析]` | 2019, *Psychological Bulletin* | 交错练习总体 g=**0.42**；材料越相似效应越强 | 进阶层：同一主题内打乱题型，而不是一次练一类 |
+| Brunmair & Richter `[元分析]` | 2019, *Psychological Bulletin* 145(11):1029–1052 | 59 项研究、238 个效应量（158 个样本）：交错练习总体 g=**0.42**；绘画 0.67、数学题 0.34；说明文与味道不显著；单词组集中练习反而更好（g=−0.39） | 进阶层：同一主题内打乱题型；文字类材料与纯单词表不要照搬 |
 | Chi, Bassok, Lewis, Reimann & VanLehn `[观察]` | 1989, *Cognitive Science* | 优等生自发对每一步问"为什么"，差生只是重读；差异不能由先前知识或学习时长解释 | 反问机制的起点 |
 | Chi, de Leeuw, Chiu & LaVancher `[RCT]` | 1994, *Cognitive Science* 18(3):439–477 | 只要求读每行后自我解释（无长期训练），显著提升理解，难题上更明显 | 表达引擎的核心加工动作 |
-| Bisra, Liu, Nesbit, Salimi & Winne `[元分析]` | 2018, *Educational Psychology Review* 30 | 自我解释诱导平均 g=**0.55**，跨年龄、学科、场景稳健 | 反问模板的效果依据 |
+| Bisra, Liu, Nesbit, Salimi & Winne `[元分析]` | 2018, *Educational Psychology Review* 30 | 69 个效应量（64 篇报告）：自我解释诱导总体加权 g=**0.55**，跨年龄、学科、场景稳健 | 反问模板的效果依据 |
 | Fiorella & Mayer《Generative Learning》`[综述]` | 2016, *Educational Psychology Review* | 自我解释、教别人、画图、举例等生成性活动一致优于划重点/重读 | "被动收藏 vs 主动生成"的对比 |
 | Fiorella & Mayer《The relative benefits of learning by teaching and teaching expectancy》`[实验]` | 2013, *Contemporary Educational Psychology* 38(4):281–288 | N=152，两个实验：**预期要教**与**实际去教**都能提升学习，实际教并解释的收益最大 | Protégé Effect 的核心实验；表达引擎的原理层 |
 | Fiorella & Mayer《Role of expectations and explanations in learning by teaching》`[实验]` | 2014, *Contemporary Educational Psychology* 39(2) | 拆开"预期"和"解释"两个成分：**解释（生成）**是主要来源，预期提供动机与组织 | "自己改一遍"必须真的生成，不能只停在"准备讲" |
@@ -65,7 +65,7 @@
 | Sweller, van Merriënboer & Paas `[理论]` | 1998, *Educational Psychology Review* 10(3) | 内在/外在/相关三类认知负荷 | 作业量控制；减少无关装饰 |
 | Zimmerman《Becoming a Self-Regulated Learner》`[理论/综述]` | 2002, *Theory Into Practice* 41(2) | SRL 三阶段：预见（定目标、选策略、自我效能）→ 执行（自我控制、自我观察）→ 自我反思，反思回流下一轮 | 周闭环就是 SRL 循环的工程落地 |
 | Hattie & Timperley《The Power of Feedback》`[综述/元分析]` | 2007, *Review of Educational Research* 77(1) | 反馈三问（去哪/怎么走/下一步）+ 四层级：任务、过程、自我调节、**自我层（表扬批评）几乎无益** | 反馈语法；禁止自我层评价 |
-| Kluger & DeNisi `[元分析]` | 1996, *Psychological Bulletin* 119(2) | 607 个效应量、23,663 人：平均 d=0.41，但**超过 38% 的反馈干预降低表现**；机制是把注意力引向自我 | 为什么必须规定"怎么回"而不只是"要回" |
+| Kluger & DeNisi `[元分析]` | 1996, *Psychological Bulletin* 119(2) | 607 个效应量、23,663 个观测：平均 d=0.41，但**超过 1/3 的反馈干预降低表现**；机制是把注意力引向自我 | 为什么必须规定"怎么回"而不只是"要回" |
 | Wisniewski, Zierer & Hattie `[元分析]` | 2020, *Frontiers in Psychology* 10:3087 | 教育反馈总体 d≈0.48 | 反馈值得设计，但别指望巨大效果 |
 | Kruger & Dunning `[实验]` | 1999, *JPSP* 77(6) | 能力最差四分位者自评约在第 62 百分位 | 自评不可信，必须有外部测量（注：统计方法层面存在复现争议） |
 | Bjork, Dunlosky & Kornell `[综述]` | 2013, *Annual Review of Psychology* 64 | 学习者的信念与技术双错配：偏好重读与集中，把"读着顺"当作"学会了" | 校准机制的存在理由 |
@@ -73,26 +73,26 @@
 | Sala & Gobet；Sala et al. `[元分析]` | 2017 *Current Directions*；2019 *Collabra* 5(1):18 | 象棋、音乐、工作记忆训练对学业与一般认知的**远迁移接近于零**；控制安慰剂与发表偏倚后效应与真方差≈0 | 预期管理；用变式与原则抽象设计近迁移 |
 | Kalyuga, Ayres, Chandler & Sweller（专家反转）`[实验]` | 2003, *Educational Psychologist* 38(1) | 对新手的详细指导，对高知识者变成冗余、增加负荷、降低效果 | 5维×5难 的第三轴：指导密度必须随水平撤除 |
 | Willingham《How Knowledge Helps》`[综述]` | 2006, *American Educator* | 知识三重作用：支撑推断、释放工作记忆、提供挂靠点；"富者愈富" | "框架自然形成"的前提是事实底座 |
-| Abrami et al. `[元分析]` | 2015, *Review of Educational Research* 85(2) | 341 个效应量：批判性思维**可教**，但"通用+学科注入"组合式最有效、纯通用式最弱 | 表达训练必须绑定具体领域内容 |
-| Deci, Koestner & Ryan `[元分析]` | 1999, *Psychological Bulletin* 125(6) | 128 项实验：参与/完成/绩效依随的 tangible 奖赏**削弱**自由选择下的内在动机；口头正反馈方向相反 | AI 不能当监工；每项任务给选择与理由 |
+| Abrami et al. `[元分析]` | 2015, *Review of Educational Research* 85(2) | 341 个效应量：总体加权 g+=**0.30**（p<.001）；批判性思维**可教**，但"通用+学科注入"组合式最有效、纯通用式最弱 | 表达训练必须绑定具体领域内容 |
+| Deci, Koestner & Ryan `[元分析]` | 1999, *Psychological Bulletin* 125(6) | 128 项实验：参与/完成/绩效依随的 tangible 奖赏**削弱**自由选择下的内在动机（d = −0.40 / −0.36 / −0.28）；口头正反馈方向相反（自由选择 d = +0.33，自评兴趣 +0.31） | AI 不能当监工；每项任务给选择与理由 |
 | Howard, Gagné & Bureau `[元分析]` | 2021, *Perspectives on Psychological Science* 16(6) | 344 个样本：内在动机与成就、幸福感正相关；外部调节型动机与更差结果相关 | 自主性支持不是"温柔"，是效果问题 |
 | Gollwitzer & Sheeran `[元分析]` | 2006, *Advances in Experimental Social Psychology* 38 | 94 项检验：实施意图（"如果 X，我就做 Y"）d=**0.65** | 每条周作业配 if-then 卡 |
-| Lally, van Jaarsveld, Potts & Wardle `[纵向观察]` | 2010, *European Journal of Social Psychology* 40(6) | 96 人 84 天：自动化中位 **66 天**（区间 18–254）；**偶尔漏一天不显著损害**习惯形成 | 禁止 streak；改滚动完成率 + never miss twice |
+| Lally, van Jaarsveld, Potts & Wardle `[纵向观察]` | 2010, *European Journal of Social Psychology* 40(6) | 96 人 84 天：达 95% 自动化需 **18–254 天**（中位 66 天见正文，摘要未列）；**偶尔漏一天不显著损害**习惯形成 | 禁止 streak；改滚动完成率 + never miss twice |
 | Wood & Neal `[理论/综述]` | 2007, *Psychological Review* 114(4) | 习惯是情境—反应联结，由环境线索触发；情境一变习惯就掉 | 作业必须挂具体时间地点 |
-| Macnamara, Hambrick & Oswald `[元分析]` | 2014, *Psychological Science* 25(8) | 88 项研究：刻意练习解释方差 游戏 26%、音乐 21%、体育 18%、**教育 4%、职业 <1%** | "一年"不能押在时长上；改可交付循环 + 质量计量 |
+| Macnamara, Hambrick & Oswald `[元分析]` | 2014, *Psychological Science* 25(8) | 刻意练习解释方差 游戏 26%、音乐 21%、体育 18%、**教育 4%、职业 <1%**（研究数 88 未核到，见待核实清单） | "一年"不能押在时长上；改可交付循环 + 质量计量 |
 | Ericsson, Krampe & Tesch-Römer `[研究/理论]` | 1993, *Psychological Review* 100(3) | 练习的四要素：明确目标、即时反馈、反复修正、教练设计 | "有效练习小时"的定义 |
 | Rasch & Born `[综述]` | 2013, *Physiological Reviews* 93(2) | 睡眠参与记忆巩固：慢波睡眠利陈述性记忆，REM 利程序性；学习前的睡眠也影响编码 | 复习点排在"学完→睡→24–72h" |
 | Leroy `[实验]` | 2009, *OBHDP* 109(2) | 注意力残留：未完成任务上切换，尤其有时间压力时，下一任务表现显著下降 | 切换前写三行停车笔记 |
 | Bloom《The 2 Sigma Problem》`[二次综合]` | 1984, *Educational Researcher* 13(6):4–16 | 综合 Anania（1982/1983）与 Burke（1984）两项博士论文：掌握学习约 +1σ，一对一辅导+掌握学习约 +2σ；标题的 "problem" 是"这种效果没法规模化" | 反面用法警示：**不许把 2σ 当 AI 家教的预期收益** |
-| Kestin, Miller, Klales, Milbourne & Ponti `[RCT]` | 2025, *Scientific Reports* 15:17458（预印本 2024 Research Square） | 哈佛 PS2 物理课 n=194：AI 组中位学习增益 >主动学习课堂的 2 倍；回归效应量 0.63（分位数回归 0.73–1.3）；用时更短 | "AI 辅助有效"的正面依据，**限定为专用脚手架 tutor** |
+| Kestin, Miller, Klales, Milbourne & Ponti `[RCT]` | 2025, *Scientific Reports* 15:17458（预印本 2024 Research Square） | 哈佛 PS2 物理课 n=194（233 人报名，194 人纳入分析）：AI 组中位学习增益 >主动学习课堂的 2 倍；回归效应量 0.63（作者注明受天花板效应低估；分位数回归 0.73–1.3）；用时更短 | "AI 辅助有效"的正面依据，**限定为专用脚手架 tutor** |
 | Bastani, Bastani, Sungu, Ge, Kabakcı & Mariman `[RCT]` | 2025, *PNAS* 122(26):e2422633122 | 约 1000 名高中生三臂随机：练习阶段 GPT Base +48%、GPT Tutor +127%；**撤掉 AI 闭卷考：Base −17%、Tutor ≈0**；主观感受与客观成绩符号相反 | **全套证据里最硬的一条**：闭卷自测、感知校准、hint-first |
 | Wang, Ribeiro, Robinson, Loeb & Demszky（Tutor CoPilot）`[RCT]` | 2024, arXiv:2410.03017 | 900 名辅导教师/1800 名学生：学生掌握概率 +4pp，低分教师所带学生 +9pp；用 AI 建议的教师更少直接给答案 | "给教练配 AI" 与 "AI 直接教" 是两种证据，别混用 |
-| Kosmyna et al.《Your Brain on ChatGPT》`[预印本]` | 2025, arXiv:2506.08872 | n=54（Session 4 仅 18 人）：**83% 的 LLM 用户无法引用自己刚写的文章**；脑连接强度 LLM<搜索<纯脑力；文章所有权感最低 | 硬闸门"自己改一遍"；必须标预印本 |
+| Kosmyna et al.《Your Brain on ChatGPT》`[预印本]` | 2025, arXiv:2506.08872 | n=54（Session 4 仅 18 人）：LLM 组**难以准确引用自己刚写的文章**（摘要原话；比例 83% 未在摘要出现，见待核实清单）；脑连接强度 LLM<搜索<纯脑力；文章所有权感最低 | 硬闸门"自己改一遍"；必须标预印本 |
 | Lee et al.《Impact of Generative AI on Critical Thinking》`[横断面]` | 2025, CHI '25 | 319 名知识工作者/936 案例：**对 AI 越有信心，自报批判性思考投入越少**；批判性思维被迁移到"核验、整合、托管" | 依赖边界层；不是因果实验，只能标相关 |
 | Sparrow, Liu & Wegner（Google effect）`[复制失败]` | 2011, *Science* 333(6043) | 原称人记住"信息在哪"而非内容；**后续两次独立复制均失败**（Camerer et al. 2018；Hesselmann 2020） | 反面教材：漂亮结论复制不过关就该降级 |
 | Wineburg & McGrew《Lateral Reading》`[专家/新手对比]` | 2019, *Teachers College Record* 121(11) | 45 人（10 名史学博士、10 名职业事实核查员、25 名学生）：核查员用**横向阅读**（离开页面查来源），专家与学生反用纵向阅读 | 调研引擎的"横向阅读"动作 |
-| Dahmani & Bohbot `[横断面+追踪]` | 2020, *Scientific Reports* 10:5300 | 50 名驾驶者：终生 GPS 使用越多，自行导航时空间记忆越差；13 人三年复测，使用增加与记忆下降更陡相关 | 无 AI 基线的存在理由 |
-| Budzyń et al.（内镜去技能化）`[多中心观察]` | 2025, *Lancet Gastroenterology & Hepatology* 10(10) | 常规使用 AI 后，无 AI 辅助时腺瘤检出率 28.4%→22.4%（前后对照，非随机；数字经综述转述，**待核实一级来源**） | 技能萎缩是唯一"长期才显形"的代价 |
+| Dahmani & Bohbot `[横断面+追踪]` | 2020, *Scientific Reports* 10:6310 | 50 名驾驶者：终生 GPS 使用越多，自行导航时空间记忆越差；13 人三年复测，使用增加与记忆下降更陡相关 | 无 AI 基线的存在理由 |
+| Budzyń et al.（内镜去技能化）`[多中心观察]` | 2025, *Lancet Gastroenterology & Hepatology* 10(10):896–903 | 波兰 4 个中心、1,443 例非 AI 辅助结肠镜（引入 AI 前 795 / 后 648）：腺瘤检出率 **28.4%（226/795）→ 22.4%（145/648）**，绝对差 −6.0%（95% CI −10.5 至 −1.6，p=0.0089）；暴露于 AI 的 OR 0.69（0.53–0.89）。回顾性前后对照，非随机 | 技能萎缩是唯一"长期才显形"的代价 |
 | Howard & Matheson；Spetzler, Winter & Meyer（决策质量六要素）`[实践框架]` | 2016, *Decision Quality* | 好决策的六个必要件：恰当框架、创造性备选、有用信息、清晰价值取舍、健全推理、承诺行动；缺一件则该决策有缺陷 | 决策引擎的交叉校验清单 |
 | Noy & Zhang `[RCT]` | 2023, *Science* | 453 名专业人士：用 ChatGPT 做职业写作，用时 −40%、质量 +18% | "AI 提升当次产出"的证据 |
 | Doshi & Hauser `[RCT]` | 2024, *Science Advances* | 个体创意提升，但故事间**相似度上升**（集体多样性下降） | 表达引擎的副作用提醒 |
@@ -131,7 +131,7 @@ Roediger & Karpicke 2006 的实验最能说明问题：学完材料后，一组�
 
 Cepeda 等人 2006 年的元分析（184 篇、317 个实验、839 个评估）回答了"间隔多久"：总复习时长相同时，分散优于集中；最佳间隔随你要保持多久而变——记一周，间隔 1–3 天；记一个学期，间隔数周。没有统一的"神奇时刻表"。
 
-Brunmair & Richter 2019 补上了第三个动作：**交错练习** g=0.42，且材料越相似效应越强。一次只练一类题，你会以为自己会了；打乱练，你才会真的能分辨。
+Brunmair & Richter 2019 补上了第三个动作：**交错练习** g=0.42，且材料越相似效应越强——但数学题只有 0.34，说明文与味道不显著，单词表反而是集中练习更好（g=−0.39）。一次只练一类题，你会以为自己会了；打乱练，你才会真的能分辨；前提是材料本身适合交错。
 
 **对应本方法的哪一步。** 调研记忆引擎的"沉淀"与"检验与校准"层。
 
@@ -177,7 +177,7 @@ Wittrock 1974 年的《Learning as a Generative Process》说的是另一面：�
 
 ### 5. 反馈：为什么超过三分之一会反噬
 
-**研究说了什么。** 这是整套方法论里最被低估的一块。Kluger & DeNisi 1996 年的元分析合并了 607 个效应量、23,663 名被试：反馈平均 d=0.41，看起来不错——但**超过 38% 的反馈干预让表现变差了**。他们的解释是：反馈会把注意力从"任务"引向"自我"。一旦你在意的是"我这个人行不行"，认知资源就不在问题上了。
+**研究说了什么。** 这是整套方法论里最被低估的一块。Kluger & DeNisi 1996 年的元分析合并了 607 个效应量、23,663 个观测：反馈平均 d=0.41，看起来不错——但**超过 1/3 的反馈干预让表现变差了（原文摘要：over 1/3）**。他们的解释是：反馈会把注意力从"任务"引向"自我"。一旦你在意的是"我这个人行不行"，认知资源就不在问题上了。
 
 Hattie & Timperley 2007 年给出了可操作的解：反馈必须回答三个问题（要去哪、怎么走、下一步做什么），并分成四个层级——任务层（这道题哪里错）、过程层（用什么策略能解）、自我调节层（怎么自己发现这类错）、自我层（你真棒/你不行）。**自我层对学习几乎无用**，而且是最容易说的那种。
 
@@ -185,7 +185,7 @@ Wisniewski 等人 2020 年的元分析给出总体 d≈0.48，并确认层级差
 
 **对应本方法的哪一步。** weekly 模式的"卡点回传→生成下周"，以及新增的反馈语法文件。
 
-**给用户的具体启示。** 用户回传卡点时，说的往往是"我做不出来""我就是不行"——这是自我层的输入。如果你回"你已经很棒了"，你也落在自我层，正中那 38%。正确做法是四段式：这道题错在哪（任务层）→ 换个什么策略能解（过程层）→ 下次怎么自己发现这类错（自我调节层）→ 24 小时内能做的一个 20 分钟微实验。
+**给用户的具体启示。** 用户回传卡点时，说的往往是"我做不出来""我就是不行"——这是自我层的输入。如果你回"你已经很棒了"，你也落在自我层，正中那 1/3 以上。正确做法是四段式：这道题错在哪（任务层）→ 换个什么策略能解（过程层）→ 下次怎么自己发现这类错（自我调节层）→ 24 小时内能做的一个 20 分钟微实验。
 
 **误区与边界。** 反馈条数超过 3 条，会被当成评价而不是信息；每周只允许 1 条"关于你怎么学"的元反馈，其余全部落在任务层。
 
@@ -263,7 +263,7 @@ Howard 等人 2021 年的元分析（344 个样本）把这条放进教育场景
 
 ### 10. 习惯与实施意图：连续性不是美德，是脆弱性
 
-**研究说了什么。** Lally 等人 2010 年追踪 96 人 84 天，测"自动化"何时形成：中位 66 天，区间 18–254 天，而且**偶尔漏一天不显著损害习惯形成**。Gollwitzer & Sheeran 2006 年的元分析（94 项检验）给了最有效的促发手段：实施意图——把意图写成"如果 [具体情境]，我就 [具体动作]"，d=0.65。
+**研究说了什么。** Lally 等人 2010 年追踪 96 人 84 天，测"自动化"何时形成：区间 18–254 天（中位 66 天见正文），而且**偶尔漏一天不显著损害习惯形成**。Gollwitzer & Sheeran 2006 年的元分析（94 项检验）给了最有效的促发手段：实施意图——把意图写成"如果 [具体情境]，我就 [具体动作]"，d=0.65。
 
 Wood & Neal 2007 年的理论解释了为什么：习惯是**情境—反应联结**，由环境线索自动触发，目标中介很弱。情境一变，习惯就掉。
 
@@ -322,7 +322,7 @@ Bastani 等人 2025 年发在 *PNAS* 的实验是目前最干净的一组。约 
 
 **研究说了什么。** 三条线，证据等级不同，别一起用。
 
-**认知卸载与所有权感**（Kosmyna et al. 2025，MIT Media Lab，**预印本**）：54 人完成三组条件（LLM / 搜索引擎 / 纯脑力），仅 18 人完成第四阶段的换组。EEG 显示脑连接强度 纯脑力 > 搜索 > LLM；**83% 的 LLM 用户无法引用自己刚写的文章**；LLM 组对自己文章的所有权感最低。**必须标注**：预印本、小样本、未见同行评审版本。它值得警惕，但不构成因果定论。
+**认知卸载与所有权感**（Kosmyna et al. 2025，MIT Media Lab，**预印本**）：54 人完成三组条件（LLM / 搜索引擎 / 纯脑力），仅 18 人完成第四阶段的换组。EEG 显示脑连接强度 纯脑力 > 搜索 > LLM；**LLM 组难以准确引用自己刚写的文章**；LLM 组对自己文章的所有权感最低。**必须标注**：预印本、小样本、未见同行评审版本。它值得警惕，但不构成因果定论。
 
 **批判性思维投入**（Lee et al. 2025, CHI）：319 名知识工作者、936 个一手案例的自报调查。核心结论是"对 AI 越有信心，自报的批判性思考投入越少；对自己的信心越高，投入越多"。这是**横断面自报数据**，只能说相关，不能说得太硬。
 
@@ -370,20 +370,20 @@ Bastani 等人 2025 年发在 *PNAS* 的实验是目前最干净的一组。约 
 
 ## 四、待核实清单
 
-以下条目在公开摘要层面没能核实到确切数值，写进正文时必须标注"待核实"，**不许补数**。
+**已核实并写入正文（2026-12-21 逐条对照一手摘要/全文）**：Bastani 2025 的 +48% / +127% / −17% 与 Tutor 组 ≈0；Kestin 2025 的 0.63 与 0.73–1.3σ、n=194；Kosmyna 2025 的 n=54；Bisra 2018 的 g=0.55 与 69 个效应量；Abrami 2015 的 g+=0.30 与 341 个效应量；Deci 1999 的 d = −0.40 / −0.36 / −0.28 与 +0.33 / +0.31；Gollwitzer & Sheeran 2006 的 d=0.65 与 94 项检验；Kluger & DeNisi 1996 的 d=0.41、607 个效应量、23,663 人（摘要只写 "over 1/3"，不写 38%）；Macnamara 2014 的 4% / <1%；Sala 2019 的 k=99/119/233 与 "small or null"；Budzyń 2025 的 28.4%→22.4%（95% CI −10.5 至 −1.6）。核对方式：`scripts/lit_search.py --verify` + 一手摘要/全文，逐条记录见 `evals/verification.md` §十。
 
-- Deci, Koestner & Ryan (1999) 的具体 d 值（常见引用 −0.40 / +0.33）
-- Hattie 关于"表扬类反馈"的 d 值（常见引用 ≈0.14）
-- Abrami et al. (2015) 的总体 g
-- Ludyga et al. (2020) 运动与认知的具体 g
+以下条目在公开摘要层面仍未能核实到确切数值，写进正文时必须标注"待核实"，**不许补数**。
+
+- Hattie 关于"表扬类反馈"的 d 值（常见引用 ≈0.14，未核到一级来源）
+- Kosmyna et al. (2025) 的「83% 无法引用自己刚写的文章」（摘要只写 struggled to accurately quote their own work；全文 PDF 未取到）
+- Ludyga et al. (2020) 的具体 g（DOI 10.1038/s41562-020-0851-8：80 项 RCT，摘要只写 summary effect "small"，数值在正文）
 - "连续打卡（streak）降低动机"的直接实验证据（目前只有 Hamari 2014 的混杂结果 + Lally 2010 的"漏一天无碍"，属逻辑推论）
-- Dell'Acqua (2022) "Falling Asleep at the Wheel" 中的"表现提升 15–30%"与"错误觉察下降"两个数字
-- Budzyń et al. (2025) 的 28.4%→22.4% 目前只见于综述转述
-- Roediger & Karpicke (2006) 的 81/75 与 56/42 具体百分比（二手广泛引用，建议以原文表格为准）
+- Dell'Acqua (2022) "Falling Asleep at the Wheel" 中的"表现提升 15–30%"与"错误觉察下降"（OpenAlex 与 Crossref 均无该条记录，疑为未发表工作论文）
+- Roediger & Karpicke (2006) 的 81/75 与 56/42 具体百分比（付费墙，未核到原文表格；结论"一周后自测组反超"见摘要）
+- Lally et al. (2010) 的"中位 66 天"（摘要只给 18–254 天区间）
+- Macnamara et al. (2014) 的"88 项研究"（摘要未列研究数）
 - "AI 辅助写作的长期能力效应"——**证据缺口**，现有研究测的都是当次产出
 - "retrieval-first 的独立 LLM RCT"——**证据缺口**，最接近的是 Bastani 2025 的 Tutor 臂
-
----
 
 ## 五、一页映射：每个机制挂哪条证据
 
@@ -394,14 +394,14 @@ Bastani 等人 2025 年发在 *PNAS* 的实验是目前最干净的一组。约 
 | 只布置一周作业 | Sweller 1988；MOOC 完课率 <10%，第一周流失峰值 | 强 |
 | 记忆库带问题、按间隔复习 | Roediger & Karpicke 2006；Cepeda 2006 | 强 |
 | 禁用划线/收藏/总结计数 | Dunlosky 2013 | 强 |
-| 同一主题交错练习 | Brunmair & Richter 2019 (g=0.42) | 强 |
+| 同一主题交错练习 | Brunmair & Richter 2019 (g=0.42；数学题 0.34，说明文不显著) | 中强 |
 | 反问/苏格拉底 | Chi 1994；Bisra 2018 (g=0.55)；Roscoe & Chi 2007/2008（被提问才有知识建构） | 强 |
 | 让 AI 扮演困惑的学生 | Roscoe & Chi 2008；Leelawong & Biswas 2008（Betty's Brain） | 强 |
 | 讲给外行听 | Chase 2009；Fiorella & Mayer 2013/2014/2016（解释 > 预期） | 强 |
 | 自己改一遍（不许直接用 AI 稿） | Wittrock 1974；Kosmyna 2025（所有权感、无法引用自己的文本） | 强 |
 | 闭卷自测 | Bastani 2025（+48% vs −17%） | 强 |
 | 先押注后对账（校准） | Kornell & Bjork 2009；Bjork 2013；Bastani 2025 | 强 |
-| 反馈四层语法 | Kluger & DeNisi 1996（>38% 负效应）；Hattie & Timperley 2007 | 强 |
+| 反馈四层语法 | Kluger & DeNisi 1996（>1/3 负效应）；Hattie & Timperley 2007 | 强 |
 | 指导密度 A/B/C 三档 | Kalyuga 2003 专家反转 | 强 |
 | 作业配 if-then 卡 | Gollwitzer & Sheeran 2006 (d=0.65) | 强 |
 | 弹性连续（never miss twice） | Lally 2010；Wood & Neal 2007 | 强 |

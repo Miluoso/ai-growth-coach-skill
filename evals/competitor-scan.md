@@ -37,10 +37,10 @@
 | 511 | duyunzhoudyz/dyz-med-paper-skills | 面向中国医生的 32 个技能（含 PubMed 检索） |
 | 507 | appautomaton/latex-arxiv-SKILL | arXiv 综述论文的 agentic harness |
 | 441 | UditAkhourii/neuroarxiv | 设计前先查 arXiv 先例 |
-| **433** | **wp-a/nature-academic-search** | **多源文献检索 + 字段级引用核验 + Zotero** |
+| **449** | **wp-a/nature-academic-search** | **多源文献检索 + 字段级引用核验 + Zotero** |
 | 425 | Aperivue/medsci-skills | 医学：PubMed / CrossRef / OpenAlex 查参考 |
 | 301 | ShZhao27208/Aut_Sci_Write | 检索下载（WoS/Elsevier/Springer）+ 写作 |
-| **287** | **O0000-code/paper-search-pro** | **文献发现 skill，含 citation chasing** |
+| **304** | **O0000-code/paper-search-pro** | **文献发现 skill，含 citation chasing** |
 | 237 | ZhangNy301/citation-assistant | Semantic Scholar 引文工作流 |
 | 167 | 20235106-huynk/rosettex | 论文翻译 |
 | 130 | keemanxp/slr-prisma | PRISMA 2020 系统综述 |
