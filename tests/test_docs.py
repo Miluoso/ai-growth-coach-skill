@@ -60,10 +60,10 @@ class TestFrontmatter(unittest.TestCase):
         self.assertTrue(name)  # 目录名不同不构成失败，任何断言目录名的写法都会在 clone 成别处时误报
 
     def test_description_under_limits(self):
-        """claude.ai 上限 200 比规范上限 1024 更紧，按 200 卡，超了英文触发词会被截掉。"""
+        """规范上限 1024；帮助页曾写 200，这里按更严的 200 卡，避免哪天又被截断。"""
         n = len(description_text())
         self.assertLessEqual(n, 1024, "规范上限 1024")
-        self.assertLessEqual(n, 200, "claude.ai 上传上限 200：超了会被截断，触发词丢失")
+        self.assertLessEqual(n, 200, "按更严的 200 口径卡：超了在某些客户端会截断，触发词丢失")
         self.assertGreater(n, 150, "太短会触发不足")
 
 
@@ -88,7 +88,7 @@ class TestDescriptionLengthConsistency(unittest.TestCase):
 
     def test_head_carries_triggers(self):
         """description 已压到 200 字符内，截断风险消失；这条锁住"头部必须有触发词"，
-        防止以后再加字把触发词挤到后面（claude.ai 口径仍是 200）。"""
+        防止以后再加字把触发词挤到后面。"""
         head = description_text()[:200]
         for kw in ("成长教练", "周复盘", "决策分析", "growth coach", "weekly review", "decision analysis"):
             self.assertIn(kw, head, f"前 200 字符缺触发词：{kw}")

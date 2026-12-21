@@ -87,11 +87,11 @@
 
 - **样本小**：每组 10 条是工程上的取舍，不是统计显著。
 - **中英混写的触发效果没有公开证据**：官方文档没有任何一处讨论 description 的语言选择。本 skill 的中英混写是工程判断，需要实测，不要凭感觉断言"混写更好"。
-- **description 长度存在真实的规范冲突**：Agent Skills 规范与 Claude Code 文档的上限是 **1024 字符**，但 [claude.ai 帮助中心](https://support.claude.com/en/articles/12512198-how-to-create-custom-skills)写的是 **200 字符（maximum）**。
+- **description 长度上限的口径变过**：Agent Skills 规范与 Claude Code 文档为 **1024 字符**；[claude.ai 帮助中心](https://support.claude.com/en/articles/12512198-how-to-create-custom-skills) 2026-12 前写 **200 字符（maximum）**，现行版本已改为 1,024。本技能按更严的 200 卡。
 
 ### 本 skill 的处理方式（已落地，不需要再选）
 
-`description` 当前 **194 字符**（按 YAML 解析后的值计），同时低于规范上限 **1024** 与 claude.ai 的 **200**，**任何客户端都不会截断**。内容顺序按触发价值排：14 个中文触发词 → 排除条件（纯问答、代笔、翻译）→ 5 个英文触发词 → 3 个典型问法。Claude Code 与 claude.ai 拿到的是同一份文本。
+`description` 当前 **194 字符**（按 YAML 解析后的值计），低于规范上限 **1024**，也低于曾出现的 **200** 口径，**任何客户端都不会截断**。内容顺序按触发价值排：14 个中文触发词 → 排除条件（纯问答、代笔、翻译）→ 5 个英文触发词 → 3 个典型问法。Claude Code 与 claude.ai 拿到的是同一份文本。
 
 **验证方法**：跑上面的评测集时，额外记一列"只用 description 前 120 字符时能否触发"——这是留给各家客户端截断或摘要的余量，比 200 更严。丢了就说明触发词还该往前挪。
 

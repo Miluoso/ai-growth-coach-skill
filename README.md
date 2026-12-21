@@ -68,7 +68,7 @@ claude.ai 上传用的 ZIP 需满足两条：根目录是 `ai-growth-coach/`、�
 python -c "import shutil; shutil.make_archive('ai-growth-coach','zip','.','ai-growth-coach')"
 ```
 
-`description` 长 194 字符（按 YAML 解析后的值计），同时低于规范上限 1024 与 [claude.ai 帮助中心](https://support.claude.com/en/articles/12512198-how-to-create-custom-skills) 的 200，**任何客户端都不会截断**。内容依次是 14 个中文触发词、排除条件、5 个英文触发词、3 个典型问法。
+`description` 长 194 字符（按 YAML 解析后的值计），低于规范与 [claude.ai 帮助中心](https://support.claude.com/en/articles/12512198-how-to-create-custom-skills) 现行的 1,024 上限（该页 2026-12 前写 200，按旧口径同样不截断），**任何客户端都不会截断**。内容依次是 14 个中文触发词、排除条件、5 个英文触发词、3 个典型问法。
 
 ### 客户端验证状态
 
@@ -129,7 +129,7 @@ CI 在每次推送与 PR 上跑这些检查（`.github/workflows/tests.yml`）�
 | `check_progress.py` | schema 版本、11 个必备章节、两梯子取值域、周次连续、DoD 四档符号、偏差带符号、断更天数与起止一致、迁移记录 | 非 0 退出 |
 | `lit_search.py` | 数据源连通 | 全失败 1，部分失败 3 |
 
-`evals/regression.md` 的 60 条断言**只能人跑**（需要真实客户端）。它验的是文档规格是否规定了正确行为，**不是模型是否照做**——真实触发与遵从尚未验证。已闭合的缺口记在 [`evals/change-log.md`](evals/change-log.md)。
+`evals/regression.md` 的 60 条断言与 `evals/trigger-evals.md` 的 27 条触发用例由 `tests/client_eval.py` 驱动真实客户端运行（`selftest` 用假客户端离线自检；实跑需要已登录的 Claude Code 或 `ANTHROPIC_API_KEY`）。它验的是文档规格是否规定了正确行为，**不是模型是否照做**——真实触发与遵从尚未验证。已闭合的缺口记在 [`evals/change-log.md`](evals/change-log.md)。
 
 ---
 

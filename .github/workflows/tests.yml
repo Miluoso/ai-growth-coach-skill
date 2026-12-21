@@ -49,6 +49,9 @@ jobs:
       - name: 命令行入口可用性
         run: python scripts/lit_search.py --help
 
+      - name: 评测运行器自检（假客户端，不联网）
+        run: python tests/client_eval.py selftest
+
   packaging:
     name: 打包与规范
     runs-on: ubuntu-latest
@@ -94,9 +97,9 @@ jobs:
           fm = re.match(r"^---\r?\n(.*?)\r?\n---\r?\n", t, re.S).group(1)
           d = re.search(r"^description:\s*(.+?)(?=^\w+:|\Z)", fm, re.M | re.S)
           desc = re.sub(r"^>-?\s*", "", " ".join(d.group(1).split())).strip("\"'").strip()
-          print(f"长度 {len(desc)}（规范上限 1024，claude.ai 上限 200）")
+          print(f"长度 {len(desc)}（规范上限 1024；本仓库按更严的 200 卡）")
           assert len(desc) <= 1024, "超过规范上限"
-          assert len(desc) <= 200, "claude.ai 上限 200，超了会截断触发词"
+          assert len(desc) <= 200, "按更严的 200 口径卡：超了在某些客户端会截断触发词"
           for kw in ["成长教练", "周复盘", "决策分析", "growth coach", "weekly review"]:
               assert kw in desc, f"缺触发词 {kw}"
           PY

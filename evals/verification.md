@@ -169,3 +169,31 @@
 change-log 第一节各行之和 = 标题数、引擎子节不叫「维度」。
 
 脚本核对结果：数字、章节引用、路径引用、术语、14 项结构性条目、版本号全部一致。
+
+## 九、真实客户端评测（运行器就绪，尚未跑出数据）
+
+此前所有数据验的是"规格写对没有"，不是"模型照不照做"。这里记录把这两件事变成可跑数据的机制与当前状态。
+
+| 项 | 内容 |
+|---|---|
+| 运行器 | `tests/client_eval.py`（零依赖；`selftest` 用假客户端离线自检，CI 每次跑） |
+| 触发评测 | 27 条 × 3 次，每条一个全新会话（`--session-id` 随机 UUID + `--no-session-persistence`） |
+| 触发判定 | `stream-json` 里的 `tool_use`：`Skill` 工具或 `Read`/`Bash` 命中 `SKILL.md`，不靠猜文本 |
+| 遵从度 | 60 条行为断言，每条判"路由 / 必须做到 / 必须不做"三条，全过才记 P，由第二次模型调用（裁判）判 |
+| 技能装载 | 复制进临时工程的 `.claude/skills/ai-growth-coach/`，不动用户目录 |
+| 报告 | 自动写 `evals/client-run-<子命令>.md`（触发率表 + 60 条明细 + 失败原因） |
+
+**2026-12-21 状态**：本机装了 Claude Code CLI 2.1.353 并跑通到鉴权一步——`claude -p` 返回 `api_error: no_credential`；
+`claude setup-token` 需要 Claude 订阅（Pro/Max），当前 claude.ai 账号为 Free 套餐，授权未完成。
+**因此尚无真实客户端数据，README 与 `evals/trigger-evals.md` 仍标「未验证」，不写任何通过率。**
+
+解锁方式二选一：
+
+```bash
+# 1) 订阅账号：跑一次交互式授权（长驻 1 年 token）
+claude setup-token
+# 2) 或用 API key
+export ANTHROPIC_API_KEY=...
+# 然后跑全量（约 200 次调用：27×3 触发 + 60 遵从 + 60 裁判）
+python tests/client_eval.py all --claude "<claude.exe 路径>" --model sonnet
+```
