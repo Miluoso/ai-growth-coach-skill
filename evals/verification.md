@@ -4,7 +4,7 @@
 >
 > 复跑：`python tests/manual_checks.py runs` 与 `python tests/manual_checks.py robust`。
 
-## 一、测试套件（74 条，离线，不需网络）
+## 一、测试套件（78 条，离线，不需网络）
 
 ### 同目录重复 5 次
 
@@ -101,7 +101,7 @@
 
 | 作业 | 矩阵 | 检查 |
 |---|---|---|
-| `unittest` | Python 3.11 / 3.12 × Ubuntu / Windows | 74 条测试、账本校验器（模板 + 示例，`--strict`）、CLI 帮助可用 |
+| `unittest` | Python 3.11 / 3.12 × Ubuntu / Windows | 78 条测试、账本校验器（模板 + 示例，`--strict`）、CLI 帮助可用 |
 | `packaging` | Ubuntu | 复制成别的目录名后测试仍通过；ZIP 根目录为 `ai-growth-coach/` 且条目不含反斜杠；`description` ≤ 200 字符且含 5 个必含触发词 |
 
 徽章：README 顶部。CI 只跑离线检查，不访问任何学术接口——上游故障不会让构建变红。
@@ -141,7 +141,7 @@
 | `check_progress.py` 是可选项 | 属实 | 改为 `weekly` 第 ⑦ 步与 `review` 收尾的必做步骤，非 0 退出先修账本再给下周作业 | SKILL.md 与 `references/modes.md` 对应段落 |
 | 触发与遵从未验证 | 属实，本地无法验证 | README 顶部明示已知边界；不写"已验证" | README「已知边界」段 |
 
-测试规模从 59 增至 74；五次重复运行与三种目录形态全部通过，中位 1.33 s。
+测试规模从 59 增至 78；五次重复运行与三种目录形态全部通过，中位 1.33 s。
 
 
 ## 八、全仓口径核对（2026-12-20）

@@ -278,6 +278,32 @@ class TestTLSDefaults(unittest.TestCase):
         self.assertIn("可能被篡改", r.stdout)
 
 
+class TestUserAgent(unittest.TestCase):
+    """请求头不许留占位符。公开分发的脚本里写 contact: user，上游日志里是无效联系方式；
+    而且它出现在每个请求里，属于对外可见的东西。"""
+
+    def test_default_ua_has_no_placeholder(self):
+        with mock.patch.object(ls, "CONTACT", ""):
+            ua = ls.user_agent()
+        self.assertNotIn("contact: user", ua)
+        self.assertNotIn("mailto", ua)
+        self.assertIn("github.com/Miluoso/ai-growth-coach-skill", ua)
+
+    def test_ua_with_contact(self):
+        with mock.patch.object(ls, "CONTACT", "someone@example.com"):
+            ua = ls.user_agent()
+        self.assertIn("mailto:someone@example.com", ua)
+
+    def test_openalex_mailto_only_when_contact(self):
+        self.assertNotIn("mailto", ls.build_openalex_url("x", 3))
+        url = ls.build_openalex_url("x", 3, contact="a@b.co")
+        self.assertIn("mailto=a%40b.co", url)
+
+    def test_no_placeholder_left_in_script(self):
+        text = open(os.path.join(ROOT, "scripts", "lit_search.py"), encoding="utf-8").read()
+        self.assertNotIn("contact: user", text)
+
+
 class TestWindowsConsoleEncoding(unittest.TestCase):
     """Windows 控制台代码页不是 UTF-8。脚本输出含中文与 ❌/⚠，
     不修正编码就会抛 UnicodeEncodeError，用户看到的是崩，不是结果。"""

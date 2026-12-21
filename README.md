@@ -8,7 +8,7 @@
 
 **AI 可以替你跑，不能替你长。**
 
-**已知边界**：本技能的行为规格可机械校验（74 条离线测试 + CI），但**触发率与模型遵从度未在任何真实客户端实测**；`evals/` 里的 60 条行为断言与 27 条触发评测（12 正例 / 10 负例 / 5 边界）目前验的是"规格是否规定了正确行为"，不是"模型是否照做"。实测数据补上之前，不宣称已验证。
+**已知边界**：本技能的行为规格可机械校验（78 条离线测试 + CI），但**触发率与模型遵从度未在任何真实客户端实测**；`evals/` 里的 60 条行为断言与 27 条触发评测（12 正例 / 10 负例 / 5 边界）目前验的是"规格是否规定了正确行为"，不是"模型是否照做"。实测数据补上之前，不宣称已验证。
 
 ---
 
@@ -116,7 +116,7 @@ GitHub 上做学术类 Agent Skill 的仓库很多，本项目**在文献检索�
 文档里的规则如果有代码对应，就不再需要"相信作者"。三条命令各自带退出码：
 
 ```bash
-python -m unittest discover -s tests -t . -v                          # 74 条
+python -m unittest discover -s tests -t . -v                          # 78 条
 python scripts/check_progress.py examples/growth-progress.example.md    # 账本规则
 python scripts/lit_search.py "retrieval practice" --limit 3             # 检索可用性
 ```
@@ -191,7 +191,7 @@ ai-growth-coach-skill/
 ├── scripts/
 │   ├── lit_search.py         # 文献检索、DOI 核验、批量核验、引文雪球（零依赖）
 │   └── check_progress.py     # 账本规则校验器：schema/章节/周次/档位/偏差符号/断更天数
-├── tests/                    # 74 条 unittest；manual_checks.py 做重复运行与边界扫查
+├── tests/                    # 78 条 unittest；manual_checks.py 做重复运行与边界扫查
 ├── templates/                # progress / weekly / decision / memory / calibration
 ├── examples/                 # 填写实例
 ├── evals/

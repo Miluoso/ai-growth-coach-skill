@@ -27,6 +27,8 @@
 
 **付费/受限的**：Google Scholar 无公开 API；Semantic Scholar 免费层限流严重；CNKI 类中文库需机构账号。
 
+**联系邮箱（可选）**：请求头只带仓库地址，不含任何个人邮箱。要进 OpenAlex / Crossref 的 polite pool（限流更宽），设 `LIT_SEARCH_CONTACT=you@example.com` 或加 `--contact you@example.com`；此时 OpenAlex 请求会附带 `mailto=`。
+
 ---
 
 ## 二、命令

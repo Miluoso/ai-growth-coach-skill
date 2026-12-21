@@ -41,7 +41,17 @@ import urllib.error
 import urllib.parse
 import urllib.request
 
-UA = "lit-search/1.0 (agent skill; contact: user)"
+REPO_URL = "https://github.com/Miluoso/ai-growth-coach-skill"
+# 公开分发的技能里不硬编码作者邮箱：请求头里的联系方式必须是真实可用的，占位写法等于没写。
+# 要进 OpenAlex / Crossref 的 polite pool，设 LIT_SEARCH_CONTACT=你的邮箱，或传 --contact。
+CONTACT = os.environ.get("LIT_SEARCH_CONTACT", "").strip()
+
+
+def user_agent():
+    """请求头里的联系方式：默认只给仓库地址，设了邮箱才带 mailto。"""
+    if CONTACT:
+        return f"lit-search/1.0 (mailto:{CONTACT}; +{REPO_URL})"
+    return f"lit-search/1.0 (+{REPO_URL})"
 TIMEOUT = 20
 # Windows 控制台默认代码页不是 UTF-8（英文系统为 cp1252），本脚本输出含中文与 ❌/⚠，
 # 直接用默认编码打印会抛 UnicodeEncodeError，看上去像"脚本坏了"。这里强制 UTF-8。
@@ -57,7 +67,7 @@ INSECURE = os.environ.get("LIT_SEARCH_INSECURE", "").strip().lower() in ("1", "t
 
 
 def _get(url):
-    req = urllib.request.Request(url, headers={"User-Agent": UA, "Accept": "application/json"})
+    req = urllib.request.Request(url, headers={"User-Agent": user_agent(), "Accept": "application/json"})
     try:
         with urllib.request.urlopen(req, timeout=TIMEOUT) as r:
             return json.loads(r.read().decode("utf-8", "replace"))
@@ -108,8 +118,11 @@ def _q(s):
 
 # ---------------- 各数据源 ----------------
 
-def build_openalex_url(query, limit, since=None, until=None, lang=None, oa_only=False):
-    """纯函数：给定参数返回 OpenAlex 检索 URL。抽出来是为了能被单测覆盖。"""
+def build_openalex_url(query, limit, since=None, until=None, lang=None, oa_only=False, contact=None):
+    """纯函数：给定参数返回 OpenAlex 检索 URL。抽出来是为了能被单测覆盖。
+
+    contact 为邮箱时带上 mailto（OpenAlex polite pool）；不传就不带，URL 与旧行为一致。
+    """
     filters = [f"title_and_abstract.search:{_q(query)}", "type:article"]
     if since:
         filters.append(f"from_publication_date:{since}-01-01")
@@ -119,17 +132,19 @@ def build_openalex_url(query, limit, since=None, until=None, lang=None, oa_only=
         filters.append(f"language:{lang}")
     if oa_only:
         filters.append("is_oa:true")
-    return ("https://api.openalex.org/works?"
-            + urllib.parse.urlencode({
-                "filter": ",".join(filters),
-                "sort": "cited_by_count:desc",
-                "per-page": limit,
-                "select": "title,publication_year,doi,cited_by_count,language,primary_location",
-            }, safe=":,"))
+    params = {
+        "filter": ",".join(filters),
+        "sort": "cited_by_count:desc",
+        "per-page": limit,
+        "select": "title,publication_year,doi,cited_by_count,language,primary_location",
+    }
+    if contact:
+        params["mailto"] = contact
+    return "https://api.openalex.org/works?" + urllib.parse.urlencode(params, safe=":,")
 
 
 def search_openalex(query, limit, since, until, lang, oa_only):
-    url = build_openalex_url(query, limit, since, until, lang, oa_only)
+    url = build_openalex_url(query, limit, since, until, lang, oa_only, contact=CONTACT)
     data, err = _try(url, retries=1)   # 5xx 多为上游抖动，重试一次
     if err:
         return [], err
@@ -248,7 +263,7 @@ def search_arxiv(query, limit, sort_date=False):
         params.update({"sortBy": "submittedDate", "sortOrder": "descending"})
     url = "https://export.arxiv.org/api/query?" + urllib.parse.urlencode(params)
     try:
-        req = urllib.request.Request(url, headers={"User-Agent": UA})
+        req = urllib.request.Request(url, headers={"User-Agent": user_agent()})
         with urllib.request.urlopen(req, timeout=TIMEOUT) as r:
             xml = r.read().decode("utf-8", "replace")
     except Exception as e:  # noqa: BLE001
@@ -307,12 +322,13 @@ def search_openalex_recent(days, limit, query=None):
                "type:article"]
     if query:
         filters.insert(0, f"title_and_abstract.search:{_q(query)}")
-    url = ("https://api.openalex.org/works?"
-           + urllib.parse.urlencode({"filter": ",".join(filters),
-                                     "sort": "publication_date:desc",
-                                     "per-page": limit,
-                                     "select": "title,publication_date,doi,primary_location"},
-                                    safe=":,"))
+    params = {"filter": ",".join(filters),
+              "sort": "publication_date:desc",
+              "per-page": limit,
+              "select": "title,publication_date,doi,primary_location"}
+    if CONTACT:
+        params["mailto"] = CONTACT
+    url = "https://api.openalex.org/works?" + urllib.parse.urlencode(params, safe=":,")
     data, err = _try(url)
     if err:
         return [], err
@@ -549,7 +565,7 @@ def print_table(rows, query=None):
 
 
 def main():
-    global INSECURE
+    global INSECURE, CONTACT
     p = argparse.ArgumentParser(description="文献检索与核验（零依赖）")
     p.add_argument("query", nargs="?", help="检索词。短语请整体加引号：'\"spacing effect\"'")
     p.add_argument("--source", default="openalex",
@@ -572,10 +588,14 @@ def main():
                    help="2 = 再往下跳一层（前向结果的前 3 条各展开一次）")
     p.add_argument("--verify-file", metavar="PATH",
                    help="从一个文件里抽出所有 DOI 逐个核验（年度复核 evidence.md 用）")
+    p.add_argument("--contact", metavar="EMAIL",
+                   help="上游 polite pool 用的联系邮箱（也可设 LIT_SEARCH_CONTACT）；不填则只带仓库地址")
     p.add_argument("--insecure", action="store_true",
                    help="跳过 TLS 证书校验。仅在代理/杀软拦截证书时临时用——此时结果可能被篡改，不可直接写进记忆库")
     a = p.parse_args()
 
+    if a.contact:
+        CONTACT = a.contact.strip()
     if a.insecure:
         INSECURE = True
 
