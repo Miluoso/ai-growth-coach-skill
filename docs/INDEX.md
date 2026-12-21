@@ -60,3 +60,10 @@
 4. [references/evidence.md](../references/evidence.md) —— **证伪记录**：争议、复制失败、待核实清单；证伪与失败另见 [evals/competitor-scan.md](../evals/competitor-scan.md) 与 [evals/archive/](../evals/archive/)。
 5. [docs/HISTORY.md](HISTORY.md) —— 变更与撤回记录：哪些数字被撤回、原因与替代。
 6. [README.md](../README.md) §3「状态文件与合规」与 [.gitignore](../.gitignore) —— **数据合规**：用户数据边界、仓库不入库清单、文献层的处理方式。
+
+## 维护规则
+
+- 内容主体在 `references/method/`（十二节，按需只读一节）；原理层全部指向 `references/evidence.md`。
+- 新增维度前须回答「挂在哪条证据上」，挂不上则不增。
+- 改 `SKILL.md` 的语气不影响 `references/` 内的机制；改机制要同步 `tests/` 的断言与 README 的派生数字（`tests/test_docs.py` 会核对条数、字符数与链接）。
+- 仓库只保留最新产物；已撤回的数字记入 [HISTORY.md](HISTORY.md) 的撤回记录，不再写回正文。
