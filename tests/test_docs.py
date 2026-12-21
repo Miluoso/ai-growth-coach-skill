@@ -166,9 +166,9 @@ class TestNoFabricatedNumbers(unittest.TestCase):
         for token in ("60/60", "47/60"):
             if token in readme:
                 self.assertTrue(
-                    os.path.exists(os.path.join(ROOT, "evals", "change-log.md"))
+                    os.path.exists(os.path.join(ROOT, "docs", "HISTORY.md"))
                     or os.path.exists(os.path.join(ROOT, "evals", "archive")),
-                    f"README 提到 {token}，但 evals/ 里找不到运行记录")
+                    f"README 提到 {token}，但 docs/ 与 evals/ 里找不到运行记录")
 
     def test_no_failure_narrative_in_readme(self):
         readme = read("README.md")
@@ -315,7 +315,7 @@ class TestCrossFileCounts(unittest.TestCase):
         self.assertIn("27 条触发评测", read("README.md"), "README 应写 27 条触发评测")
 
     def test_change_log_totals(self):
-        log = read("evals", "change-log.md")
+        log = read("docs", "HISTORY.md")
         gaps = re.search(r"规格缺口（(\d+) 处", log)
         self.assertIsNotNone(gaps)
         section = log[log.index("## 一、规格缺口"):log.index("## 二、机制级新增")]
@@ -328,6 +328,47 @@ class TestCrossFileCounts(unittest.TestCase):
             text = read(*p.split("/"))
             self.assertNotIn("12 维度", text, f"{p} 里引擎子节应叫十二层")
             self.assertNotIn("十二维度", text, f"{p} 里引擎子节应叫十二层")
+
+
+class TestDocStatus(unittest.TestCase):
+    """docs/ 里的状态标注与导航：每篇被导航的文档必须自报状态，导航必须列全。"""
+
+    MARKERS = ("【当前有效】", "【历史快照·结论已撤回】", "【方法记录】")
+
+    def _docs(self):
+        out = []
+        for pat in ("references/*.md", "references/method/*.md", "evals/*.md",
+                    "evals/archive/*.md", "templates/*.md", "examples/*.md"):
+            out += [os.path.relpath(p, ROOT).replace("\\", "/") for p in glob.glob(os.path.join(ROOT, pat))]
+        return sorted(out)
+
+    def test_every_doc_declares_status(self):
+        missing = [p for p in self._docs()
+                   if not any(m in read(*p.split("/")) for m in self.MARKERS)]
+        self.assertEqual(missing, [], f"这些文档开头没有三态标注：{missing}")
+
+    def test_status_line_sits_at_top(self):
+        """标注要在前三行内，埋在正文里起不到导航作用。"""
+        deep = []
+        for p in self._docs():
+            head = "\n".join(read(*p.split("/")).splitlines()[:3])
+            if not any(m in head for m in self.MARKERS):
+                deep.append(p)
+        self.assertEqual(deep, [], f"标注不在开头三行：{deep}")
+
+    def test_index_lists_every_doc(self):
+        index = read("docs", "INDEX.md")
+        missing = [p for p in self._docs() if p not in index]
+        self.assertEqual(missing, [], f"docs/INDEX.md 未列出：{missing}")
+
+    def test_withdrawn_archive_is_marked(self):
+        for p in ("evals/archive/dry-run-01.md", "evals/archive/run-01.md"):
+            self.assertIn("【历史快照·结论已撤回】", read(*p.split("/")), f"{p} 必须标注为历史快照")
+
+    def test_history_keeps_withdrawal_record(self):
+        hist = read("docs", "HISTORY.md")
+        self.assertIn("撤回记录", hist, "docs/HISTORY.md 应保留撤回记录")
+        self.assertIn("规格缺口（41 处", hist)
 
 
 if __name__ == "__main__":

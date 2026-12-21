@@ -1,5 +1,7 @@
 # 十、工具与启动
 
+> 【当前有效】
+
 > 本文件是 `references/method.md` 的一节，索引与其余分节见 `references/method.md`。
 
 ### 10.1 工具选择的四条实用原则

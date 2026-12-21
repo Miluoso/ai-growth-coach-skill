@@ -1,5 +1,7 @@
 # 二、三引擎总览
 
+> 【当前有效】
+
 > 本文件是 `references/method.md` 的一节，索引与其余分节见 `references/method.md`。
 
 | 引擎 | 输入 | 动作 | 沉淀 | 检验 | 与其他引擎的关系 |

@@ -37,7 +37,7 @@ jobs:
           python -c "print('中文输出正常')"
           python -c "import sys; print(sys.stdout.encoding)"
 
-      - name: 测试套件（离线，56 条）
+      - name: 测试套件（离线）
         run: python -m unittest discover -s tests -t . -v
 
       - name: 账本校验器（模板）

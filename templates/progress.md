@@ -1,5 +1,7 @@
 # 成长状态文件（模板）
 
+> 【当前有效】模板；账本字段清单由 `scripts/check_progress.py` 校验。
+
 ```yaml
 schema: 1
 ```
